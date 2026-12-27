@@ -1,6 +1,6 @@
 # Art direction: Storybook
 
-Den.blue looks like a page from a well-loved picture book: isometric pixel art, brown ink outlines, earthy autumn colours, and handmade things that show a little wear. Cosy and slightly wonky, never glossy.
+Cottage.blue looks like a page from a well-loved picture book: isometric pixel art, brown ink outlines, earthy autumn colours, and handmade things that show a little wear. Cosy and slightly wonky, never glossy.
 
 This guide is for anyone, human or agent, who draws rooms, furniture, gardens or accessories.
 
