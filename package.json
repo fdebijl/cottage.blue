@@ -7,6 +7,8 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "npm run db:migrate && concurrently -k -n server,ingest,web \"npm run dev -w @cottage/server\" \"npm run dev -w @cottage/ingest\" \"npm run dev -w @cottage/web\"",
+    "build": "npm run build -w @cottage/web",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "typecheck": "npm run typecheck --workspaces",
