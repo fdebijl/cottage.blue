@@ -1,0 +1,17 @@
+{
+  "name": "@cottage/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=../../.env.development src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@cottage/db": "*",
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5"
+  }
+}
