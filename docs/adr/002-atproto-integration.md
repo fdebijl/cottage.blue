@@ -68,7 +68,7 @@ We will rely on existing Atmosphere infrastructure, and add only a small sync co
 - **Sync:** a Jetstream consumer filtered to `blue.den.*`, with a stored cursor and idempotent writes. It mainly catches edits and deletions made outside den.blue, and handles account and identity events. We read records from the owner's PDS on first sign-in or first visit.
 - **Accounts:** people sign in with any Atmosphere account, and newcomers are sent to an existing provider.
 - **OAuth:** the backend is a confidential client using `@atproto/oauth-client-node`, and the browser only holds an HTTP-only session cookie. Browser-only clients are [limited to two-week sessions](https://atproto.com/specs/oauth).
-- **Permissions:** [granular access](https://atproto.com/guides/permission-requests) to our own collections in a published permission set, plus a separate blob permission for thumbnails. We do not use the `transition` scopes, which are [due to be phased out](https://atproto.com/blog/atproto-roadmap-2027).
+- **Permissions:** [granular access](https://atproto.com/guides/permission-requests) to our own collections in a published permission set, plus a separate blob permission for player-made posters. We do not use the `transition` scopes, which are [due to be phased out](https://atproto.com/blog/atproto-roadmap-2027).
 - **Economy:** currency, item ownership and minigame results are never read from a repo. A PDS [accepts records whose lexicon it does not know](https://atproto.com/specs/lexicon), so we validate every record and check ownership when rendering a live room.
 - **Bluesky data:** minigames and NPCs read from `public.api.bsky.app` through a server-side cache. We respect labels, blocks and the logged-out visibility setting.
 
@@ -77,7 +77,8 @@ The lexicons will follow these rules:
 - **Namespace:** `blue.den.*`, kept flat, because each namespace group needs its own `_lexicon` DNS record.
 - **Record keys:** [`any`](https://atproto.com/specs/record-key) for rooms, with `self` for the main room and TIDs for later ones. The avatar uses `literal:self`.
 - **Extensibility:** [open unions](https://atproto.com/guides/lexinomicon) for furniture, walls, floors and decorations. Renderers must tolerate unknown types.
-- **Fallbacks:** each item carries a position, footprint and fallback image, and each room a thumbnail blob.
+- **Catalogue:** furniture is published as records in den.blue's own repo, with a footprint and fallback image. Each placement carries a position, a rotation and a reference to its catalogue record.
+- **Thumbnails:** rendered by our server. Our UI never trusts a thumbnail from a user's repo.
 - **Dimensions:** stored as data, so room sizes can vary.
 - **Required fields:** as few as possible.
 

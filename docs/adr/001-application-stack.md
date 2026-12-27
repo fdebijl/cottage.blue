@@ -8,7 +8,7 @@
 
 [PLAN.md](../PLAN.md) leaves the framework choice open for both the web client and the real-time API. The stack has to support:
 
-- Isometric pixel art on a grid with a fixed camera, correct depth sorting, and layered, recolourable sprites.
+- Isometric pixel art on a grid with a camera that is fixed except for a zoomed-in follow mode on mobile, correct depth sorting, and layered, recolourable sprites.
 - A room editor that approaches an interior design tool, plus deep avatar customization.
 - A lot of conventional UI around the room: shop, inventory, customization panels, chat and minigame cards.
 - Real-time rooms and minigames for 1-8 players, including card games with hidden hands.
@@ -97,7 +97,7 @@ This ADR stays Proposed until a PixiJS prototype confirms the renderer choice, i
 
 **Follow-up work**
 
-- Build a small room in PixiJS, with a multi-tile sofa, a window and a moth with a recoloured wing layer. Check depth sorting, recolouring and mobile frame rate. If any of these fall short, build the same room in Phaser 4 and compare.
+- Build a small room in PixiJS, with a multi-tile sofa, a window and a moth animated from a baked sprite sheet. Check depth sorting, furniture recolouring and mobile frame rate. If any of these fall short, build the same room in Phaser 4 and compare.
 - Write a separate ADR for the room and avatar lexicons. Public repos versus spaces and running our own PDS are covered in [002](002-atproto-integration.md).
 
 ## References

@@ -7,7 +7,7 @@ Avatar customization involves the size, shape and color of the player character,
 The other facet driving customization should be the room: players should have access to an incredibly deep amount of customization for their room: wall paper, paint, window size/style/placement, doors, placement of furniture (more on that later), posters, choice of flooring, etc. etc.
 
 ### Art style
-The art style is Storybook: cottagecore isometric pixel art with brown ink outlines and an earthy, autumnal palette. See [ART_DIRECTION.md](ART_DIRECTION.md) for the full guide. Variants of this style (Blossom, Snowed-in, etc.) are reserved for seasonal events. The camera is static, it can not be rotated or moved at all.
+The art style is Storybook: cottagecore isometric pixel art with brown ink outlines and an earthy, autumnal palette. See [ART_DIRECTION.md](ART_DIRECTION.md) for the full guide. Variants of this style (Blossom, Snowed-in, etc.) are a later nice-to-have for seasonal events, and only affect the garden and possibly the static parts of the walls. The camera is static, it can not be rotated or moved at all. The one exception is mobile: if the room is too small to use there, which is likely, the camera zooms in and follows the player's moth.
 Only walls facing the player will be visible, and the whole game takes place on a grid. I don't think the room should hover in a black void, instead, the outside of the room should be a sprawling garden that goes out way past the edge of the screen.
 
 Avatars should be a cute lil moth, with three body types to choose from: Luna, Pip and Atlas. See [the moths](ART_DIRECTION.md#the-moths) in the art direction.
@@ -44,7 +44,9 @@ We'll need the following, at least:
 - Widgets: I think an embeddable version of the room would be very funny
 
 ### Open questions
-- Are rooms of a set size? multiple layouts? adjustable within some bounds?
+See [GAPS.md](GAPS.md) for the decisions made so far.
+- What is there to do when you're alone? ([gap 9](GAPS.md#9-playing-alone))
+- Rooms start at 8 × 8 tiles. Do we want multiple layouts, or sizes that are adjustable within some bounds?
 - Do we publish room data in a repo or in a space, to more tightly allow who can view this room data?
 - How can we make the room lexicon generic enough that other appviews can consume it, if they want?
 - Should the architecture allow for more than one room, for futureproofing?

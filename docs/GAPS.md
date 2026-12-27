@@ -1,96 +1,120 @@
 # Gaps and open decisions
 
-Findings from a review of [PLAN.md](PLAN.md), the [implementation plan](IMPLEMENTATION.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), the [art direction](ART_DIRECTION.md) and the prototypes in `proto/`, on 2026-12-27.
+Findings from a review of [PLAN.md](PLAN.md), the [implementation plan](IMPLEMENTATION.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), the [art direction](ART_DIRECTION.md) and the prototypes in `proto/`, on 2026-12-27. The decisions below were made the same day.
 
-The stack and the atproto approach hold up. The gaps are mostly in the product itself, plus a few decisions that become permanent once the lexicons are published. The ADRs' external claims were not re-checked.
+A ticked item is decided. Anything it leaves unsettled is listed under it as **Still open**.
 
-Tick an item once it is decided, and link to the ADR or document that settles it.
+| Open | Waiting for |
+|---|---|
+| [9. Playing alone](#9-playing-alone) | A section in PLAN.md |
+| [10. Decorating before sign-in](#10-decorating-before-sign-in) | On hold |
+| [11. Economy balance](#11-economy-balance) | Feedback from the first users |
+| [13. Moderation and privacy](#13-moderation-and-privacy) | An ADR |
+| [15. Bluesky posts in minigames](#15-bluesky-posts-in-minigames) | A decision before any post-based minigame |
 
 ## Before phase 1
 
 ### 1. Room size and occupancy
 
-- [ ] Decided
+- [x] Decided: bigger rooms
 
-The [round 6 lineup](design/round-6/lineup-in-room.png) shows seven moths filling an empty 6 × 6 room. With furniture, hanging out with friends and interior design compete for the same 36 tiles. There is no occupancy cap, and nothing says whether moths block each other.
+Seven moths fill an empty 6 × 6 room, so rooms get bigger. The moths keep their size, and can walk through each other.
 
-**Suggestion:** mock up four moths in a fully furnished room, then choose between smaller moths, bigger rooms and a camera that can pan.
+The camera stays fixed on larger screens. On mobile, where the whole room is likely to be too small, it may zoom in and follow the player's moth.
+
+The starting size is 8 × 8, or 64 tiles instead of 36. This is a proposal to test in phase 1. The table shows the largest whole-number scale at which the whole room fits on screen:
+
+| Room | Native size | Phone, 390pt at 3× | Phone, 360pt at 3× | Phone, 414pt at 2× | 1080p, browser window |
+|---|---|---|---|---|---|
+| 6 × 6 | 348 × 292 | 3× | 3× | 2× | 3× |
+| **8 × 8** | 460 × 348 | 2× | 2× | 1× | 2× |
+| 10 × 10 | 572 × 404 | 2× | 1× | 1× | 2× |
+
+**Still open:**
+
+- The maximum number of moths in a room.
+- Whether two moths can stop on the same tile. Suggestion: no, so they don't hide each other.
+- How the mobile camera works while decorating, when there is no moth to follow. Suggestion: let the player drag the view.
 
 ### 2. Furniture rotation
 
-- [ ] Decided
+- [x] Decided: furniture can rotate, with fixed lighting for now
 
-No document says whether furniture can rotate. Light is baked in from the upper left and the two front faces have different tones, so sprites cannot be mirrored. Each rotatable item needs 2-4 drawn views, multiplied by its variants. This drives the art budget and affects the placement schema.
+Furniture has four views, one per quarter turn. Light always comes from the upper left and is baked into each view, so there is no dynamic lighting. Views cannot be mirrored, because the two front faces have different tones.
+
+Furniture drawn in code gets its views cheaply: turn the shape, and `fy` and `fx` still shade whichever faces end up in front.
 
 ### 3. Grid resolution
 
-- [ ] Decided
+- [x] Decided: whole tiles only
 
-The plan puts everything on a grid, but the prototype places furniture at fractions such as `1.2` to `2.6`. Collision, pathfinding and the lexicon all depend on the choice between whole, half and quarter tiles.
+Positions and footprints are whole tiles. A moth or a chair takes one tile, and a sofa takes two or more. The sprite may be smaller than its footprint or stick out slightly, but collision and pathfinding only look at the footprint.
 
-Height (`z`) is measured in pixels while `x` and `y` are in tiles. Publishing that would leak renderer details into the schema, which ADR 001 rules out.
+**Still open:** the unit for height in the lexicon. It is now in pixels, which would leak renderer details. Settle this in the lexicon ADR.
 
 ### 4. Scaling on phones
 
-- [ ] Decided
+- [x] Decided: scale to the room and crop the garden, or zoom in and follow the moth on mobile
 
-Integer scaling on a 390 × 844 phone at 3× density:
+The renderer picks the largest whole-number scale at which the room fits, and the garden fills the rest of the screen. If that makes the room too small on mobile, it zooms in to a larger whole-number scale and follows the player's moth ([gap 1](#1-room-size-and-occupancy)). There is no fixed canvas size any more.
 
-| Scale to fit | Scale | Tile size (CSS px) |
-|---|---|---|
-| The 512px canvas | 2× | about 37 × 19 |
-| The room, about 348px wide | 3× | 56 × 28 |
-
-Fitting the whole canvas also uses only 30% of the screen height.
-
-**Suggestion:** scale to the room and crop the garden. The garden art then has to cover very different aspect ratios.
+The garden must work on tall screens. With the whole room in view on a 390 × 844 phone at 3× density, an 8 × 8 room at 2× needs a scene of 585 × 1266 native pixels.
 
 ### 5. Avatar rendering and poses
 
-- [ ] Decided
+- [x] Decided: pre-rendered, with walking, sitting and generic interactions
 
-The implementation plan assumes flat sprites with aligned layers. `proto/moths/moth.mjs` instead generates any shape, palette and direction from parameters, at about 6 ms per sprite on the development machine.
+The number of permutations is only a problem if we render every combination up front. Instead, **bake one sprite sheet per player when they save their avatar**. Body, palette and clothing are inputs to the bake, so they do not multiply the sprites.
 
-Choose generated or layered avatars. If they are generated, other apps need the generator or a rendered fallback image. Walking and sitting are not planned either way.
+| Pose | Frames |
+|---|---|
+| Idle, including a blink | 2 |
+| Walk | 4 |
+| Sit | 1 |
+| Generic interaction | 3 |
+| **Total** | **10 frames × 8 directions = 80 sprites** |
+
+The generator draws 80 sprites in 0.6-0.8 seconds on the development machine, and at under 2.1 KB per sprite a sheet stays below about 170 KB. For comparison, rendering 3 bodies × 6 palettes × 10 hats × 10 scarves up front would take 144,000 sprites.
+
+Each new animation frame adds 8 sprites per player. Each new hat adds none, but has to be drawn for all three bodies.
+
+`proto/moths/moth.mjs` has no poses yet. Adding them is the main work, and comes first in phase 1.
 
 ## Before publishing lexicons
 
 ### 6. Furniture catalogue
 
-- [ ] Decided
+- [x] Decided: publish the catalogue as records in den.blue's own atproto repo
 
-Other apps have no way to know what a given item is, beyond a fallback image copied into every placement.
+Rooms reference catalogue records instead of copying a fallback image into every placement.
 
-**Suggestion:** publish the catalogue as records in den.blue's own repo, and have rooms reference them. This also needs a policy for retired and redrawn items.
+**Still open:** what happens to retired and redrawn items. Settle this in the lexicon ADR.
 
 ### 7. Conflicts between live and saved rooms
 
-- [ ] Decided
+- [x] Decided
 
-The plan names a source of truth for each kind of data, but not what happens when:
+- Postgres keeps a durable draft of each room, so a restart, a failed save or an expired session loses nothing.
+- Saves compare record versions, so our own older saves are recognised and outside edits are not overwritten unnoticed.
+- Rooms are drained before a deploy.
 
-- an outside edit arrives while the room is live
-- our own older save comes back through Jetstream after newer edits
-- the PDS is down, or the OAuth session has expired, at save time
-- a deploy restarts Colyseus and drops unsaved edits
-
-**Suggestion:** keep a durable draft in Postgres, compare record versions on save, and drain rooms before deploys.
+**Still open:** who wins when an outside edit arrives while the room is live. Suggestion: keep the live room, and offer the owner the outside version.
 
 ### 8. Images from user repos
 
-- [ ] Decided
+- [x] Decided: allow player-made posters, and render room thumbnails on the server
 
-Users can put any image in their own repo, so a room thumbnail could show anything in our UI. Player-made posters would raise the same issue.
+Our UI only shows thumbnails that our server rendered, never an image from a user's repo that claims to be one.
 
-**Suggestion:** render thumbnails on the server, or only trust ones we made.
+Posters do let players put any image in a room, and that image will also appear in the thumbnail. They therefore depend on the moderation ADR ([gap 13](#13-moderation-and-privacy)) and should not launch before it.
 
 ## Product
 
 ### 9. Playing alone
 
-- [ ] Decided
+- [ ] Left open for now; to be covered in PLAN.md
 
-This is the biggest product risk. Hanging out needs two people online at once, which will be rare at launch. The plan does not cover:
+This is the biggest product risk. Hanging out needs two people online at once, which will be rare at launch. Still to cover:
 
 - visiting a room while its owner is away
 - guestbooks, notes or gifts
@@ -99,7 +123,7 @@ This is the biggest product risk. Hanging out needs two people online at once, w
 
 ### 10. Decorating before sign-in
 
-- [ ] Decided
+- [ ] On hold
 
 Newcomers currently face another provider's signup screen before they can do anything.
 
@@ -107,48 +131,66 @@ Newcomers currently face another provider's signup screen before they can do any
 
 ### 11. Economy balance
 
-- [ ] Decided
+- [ ] Deferred until the first users have tried it
 
-Generous starting money, a daily allowance and minigame payouts have only the shop to offset them, so the currency is likely to inflate.
+The first wave of users is the test panel. Until then, err on the side of too generous: earning should not be a grind, but coins should still be worth earning.
 
-- Decide on gifting and trading early. Either one makes farming with free accounts worthwhile.
+Keep prices, allowances and payouts in configuration, so they can change without a release.
+
+**Still open:**
+
+- Gifting and trading. Either one makes farming with free accounts worthwhile.
 - Night Shift At The Lamp Shop is single-player, so its scores need server-side checks before they pay out.
 
 ### 12. Funding
 
-- [ ] Decided
+- [x] Decided: not an issue
 
-In-game currency will never be sold. No document covers hosting costs or how they are paid.
+The server is paid for and runs in a homelab, which is enough for the number of users we expect.
 
 ## Safety and legal
 
 ### 13. Moderation and privacy
 
-- [ ] Decided
+- [ ] Open; to be settled in an ADR on moderation and rate limiting
 
 Chat arrives in phase 3, but reporting only in phase 6. Mute, kick, block and report should work before strangers are let in.
 
-Still undecided:
+The ADR should cover:
 
 - a minimum age
 - how long chat is kept, given that reports need evidence
 - data export and account deletion
 - what happens when two people who block each other meet in a third person's room
+- player-made posters, including in thumbnails ([gap 8](#8-images-from-user-repos))
+- rate limits
 
 ### 14. Art licence
 
-- [ ] Decided
+- [x] Decided: working as intended
 
-The repository's MIT [LICENSE](../LICENSE) makes no exception for the art, so it appears to allow anyone to reuse the moth commercially. If that is not intended, license the assets separately before the repository goes public.
+The MIT [LICENSE](../LICENSE) covers the art as well as the code. Anyone may reuse it, including commercially.
+
+### 15. Bluesky posts in minigames
+
+- [ ] Open
+
+Two of the four minigame ideas, Whose Skeet Is It Anyway? and Mid or Hit, depend on Bluesky posts. [ADR 002](adr/002-atproto-integration.md) lists follow-ups that no phase covers:
+
+- a source of random posts for Mid or Hit, since unauthenticated search returned a 403
+- the content terms for using posts in games
+- an opt-out for authors
+
+This does not block the framework, because phase 6 only builds a dummy game. It must be settled before work starts on either minigame.
 
 ## Contradictions between documents
 
-- [ ] Seasonal variants must keep window and door positions, but players can move both. In the reference room, the wall timbers and sun patches are also hardcoded around the current windows.
-- [ ] The art direction says not to redraw the moth and calls it cream and mint. Round 6 introduces new shapes and palettes.
-- [ ] ADR 002 has follow-ups on finding random posts, content terms and an author opt-out. None are in the implementation plan, although two of the four minigame ideas depend on Bluesky posts.
+- [x] **Seasonal variants and movable windows.** Seasonal variants are a later nice-to-have, limited to the garden and possibly the static parts of the walls. Furniture, windows, doors, moths and other dynamic assets have no seasonal versions. Separately, the base room still has to draw its timbers and sun patches around wherever the player puts the windows; this is now in phase 2.
+- [x] **Old and new moths.** Round 6 is correct. The art direction already describes Luna, Pip and Atlas.
+- [x] **Bluesky follow-ups missing from the plan.** Now [gap 15](#15-bluesky-posts-in-minigames).
 
 ## Suggested next steps
 
-1. Add a phase 0.5 using the prototype: one furnished room, four moths, a rotatable sofa and a seated moth, viewed on a real phone. This tests items 1-5 before a renderer is built around them.
+1. Use the prototype to mock up a furnished 8 × 8 room with four moths, a sofa in all four rotations and a seated moth. View it on a real phone, preferably also one with 2× density. This tests items 1-5 before a renderer is built around them.
 2. Write the ADR for the room and avatar lexicons, covering items 2, 3 and 5-8.
 3. Write one page answering: "I open den.blue alone on a Tuesday. What do I do?"

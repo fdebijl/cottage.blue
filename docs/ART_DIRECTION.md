@@ -22,14 +22,14 @@ This guide is for anyone, human or agent, who draws rooms, furniture, gardens or
 
 | | Value |
 |---|---|
-| Native canvas | 512 × 384 px |
+| Native canvas | No fixed size: the room is scaled to fit and the garden fills the screen. The reference images are 512 × 384 px |
 | Export scale | 3×, nearest-neighbour only (1536 × 1152) |
 | Projection | 2:1 isometric; lines along the grid step 2px across, 1px down |
 | Floor tile | 56 × 28 px diamond |
-| Room | 6 × 6 tiles |
+| Room | 8 × 8 tiles to start with. The reference room is 6 × 6 |
 | Wall height | 104 px |
 | Height scale | about 34 px of `z` per tile edge |
-| Camera | Fixed: no rotation, panning or zoom |
+| Camera | Fixed: no rotation, panning or zoom. On mobile it may zoom in by whole numbers and follow the player's moth |
 
 Only the two back walls are drawn. The garden always runs past every edge of the screen; the room never floats in a void.
 
@@ -119,6 +119,8 @@ Leave calm areas. If everything is textured, nothing stands out. The floor and t
 - Favour chunky shapes, slightly rounded, with thick legs. Thin parts disappear at this resolution.
 - **Separate it from the floor.** Brown wood on brown boards gets lost, so use painted wood, fabric or a clearly lighter or darker timber.
 - Give each piece one small story detail: a patch, a chipped corner, a mug ring. One is enough.
+- **Fit it to whole tiles.** Footprints are whole tiles, such as 1 × 1 for a chair and 2 × 1 for a sofa. The drawing may be smaller than its footprint or stick out slightly.
+- **Draw all four rotations.** Turn the object, not the light: every view is lit from the upper left, so never mirror a sprite.
 - Moth jokes are welcome, but keep them small and optional.
 
 **Modern items** such as a TV or a PlayStation should stay recognisable but be drawn by the same hand: inked outline, warm plastic greys such as `#a9a294` and `#5f5a57`, no chrome and no neon. Screens may be the brightest thing in the room, but use flat colours without a glow.
@@ -126,6 +128,8 @@ Leave calm areas. If everything is textured, nothing stands out. The floor and t
 ## Garden
 
 Keep it lived-in: paths, vegetable beds, ponds, reeds, fences, toadstools. Trees and tall objects go behind the back walls or in the outer corners. Nothing in the garden may cover the floor or the door.
+
+The garden has to fill any screen, from a wide monitor to a tall phone. Keep the important details close to the room, and make sure the area far above and below it still looks good.
 
 ## The moths
 
@@ -151,7 +155,7 @@ All three share a mantle, a fluffy ruff, big shiny eyes, a small smile and blush
 
 ## Seasonal events
 
-Base Storybook is the everyday look. The variants below are for limited-time events, not alternatives to pick from for normal work. The suggested uses are ideas, not a schedule.
+Base Storybook is the everyday look. The variants below are a nice-to-have for later limited-time events, not alternatives to pick from for normal work. The suggested uses are ideas, not a schedule.
 
 | Variant | Suggested use |
 |---|---|
@@ -160,9 +164,11 @@ Base Storybook is the everyday look. The variants below are for limited-time eve
 | [Hollow](design/round-5/storybook-2-hollow.png) | Forest or mushroom event |
 | [Snowed-in](design/round-5/storybook-3-snowed-in.png) | Winter |
 | [Folk](design/round-5/storybook-6-folk.png) | Tulip season, folk festival |
-| [Watercolour](design/round-5/storybook-4-watercolour.png) | One-off special; needs every item repainted |
+| [Watercolour](design/round-5/storybook-4-watercolour.png) | None for now; see below |
 
-A seasonal variant may change the palette, materials, garden and weather. It must keep the grid, camera, light direction, inked outlines, and window and door positions. Two agreed exceptions: Watercolour swaps ink for pencil and fades to paper at the edges, and Snowed-in lights the room with lanterns. Base-style furniture must still look at home in the others.
+A seasonal variant may only change the garden, the weather and possibly the static parts of the walls. Furniture, windows, doors, moths and other dynamic assets have no seasonal versions, so they must look at home in every variant. Keep the grid, camera, light and inked outlines, and make it work wherever the player puts the windows and doors.
+
+The linked images predate this rule and change more than it allows. Use them for the mood of the garden and walls. Watercolour does not fit the rule, because it needs every item repainted.
 
 ## Drawing with the prototype renderer
 
@@ -208,7 +214,7 @@ function chest(b, x0, x1, y0, y1, h) {
 }
 
 const room = draw();
-chest(room, 1.2, 2.6, 3.4, 4.3, 20);
+chest(room, 1.1, 2.9, 3.1, 3.9, 20); // fills a 2 × 1 footprint
 room.png('chest.png', 3);
 ```
 

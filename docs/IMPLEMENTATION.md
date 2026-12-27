@@ -1,6 +1,6 @@
 # Implementation plan: the bare framework
 
-This plan covers the framework for den.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md) and the [art direction](ART_DIRECTION.md).
+This plan covers the framework for den.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
 
 "No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-6/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
 
@@ -27,28 +27,33 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 - [ ] Monorepo with the packages above, type checking, linting and tests
 - [ ] CI
 - [ ] Local Postgres and migrations
-- [ ] A deployed hello-world over HTTPS
+- [ ] A hello-world deployed to the homelab server over HTTPS
 
 **Done when:** a push deploys the web client and the server.
 
 ### Phase 1: Renderer
 
+- [ ] Walk, sit and generic interaction poses in the moth generator
+- [ ] Baking one sprite sheet per avatar, with one test accessory
 - [ ] Isometric projection and its inverse, matching the grid in the art direction
 - [ ] Depth sorting for multi-tile and stacked items
 - [ ] Hit testing
-- [ ] Integer scaling of the 512 × 384 canvas, including on phones
+- [ ] Whole-number scaling to fit the room, with the garden filling the rest of the screen, including on tall phones
+- [ ] A zoomed-in camera for mobile that follows the player's moth, with matching hit testing
 - [ ] Asset manifest and loader
-- [ ] Palette swaps
-- [ ] Layered avatar in 8 directions, with one test accessory
+- [ ] Palette swaps for furniture
+- [ ] Animated avatar in 8 directions, played from its baked sheet
 - [ ] A test of fading or outlining items hidden behind the moth
 
-**Done when:** a room with a multi-tile sofa, a window and a moth with a recoloured wing layer sorts correctly and runs smoothly on a phone. This also decides whether ADR 001 is accepted.
+**Done when:** an 8 × 8 room with a multi-tile sofa in all four rotations, a window, and a moth that walks and sits sorts correctly and runs smoothly on a phone. This also decides whether ADR 001 is accepted.
 
 ### Phase 2: Room model and editor
 
 - [ ] Room and avatar models, with dimensions stored as data
-- [ ] Commands, collision checks and undo
+- [ ] Commands, collision checks and undo, on whole tiles
+- [ ] Rotating furniture in quarter turns
 - [ ] Wall and floor slots for finishes, windows, doors and hanging items
+- [ ] Timbers and sun patches that follow the windows and doors
 - [ ] Editor and avatar panels in React
 - [ ] Local saves
 - [ ] A stub inventory in which the player owns everything
@@ -58,9 +63,10 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 ### Phase 3: Multiplayer
 
 - [ ] Colyseus rooms as a thin layer over `core`
-- [ ] Pathfinding and movement
+- [ ] Pathfinding and movement, with moths able to walk through each other
 - [ ] Chat and presence
 - [ ] Reconnection
+- [ ] Durable room drafts in Postgres, and draining rooms before a deploy
 - [ ] Live edits, with owner and guest permissions
 
 **Done when:** two browsers share a room, and the server rejects edits from a guest.
@@ -69,7 +75,9 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 
 - [ ] OAuth with a confidential client, and cookie sessions
 - [ ] ADR for the room and avatar lexicons
-- [ ] Lexicons with validation, and saving to the repo
+- [ ] Lexicons with validation, and saving to the repo with a record version check
+- [ ] Furniture catalogue, published as records in den.blue's own repo
+- [ ] Room thumbnails rendered on the server
 - [ ] Fetching records from the owner's PDS on first sign-in or first visit
 - [ ] Jetstream consumer with a stored cursor and idempotent writes
 - [ ] Room entry rules and blocks
@@ -81,6 +89,7 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 - [ ] Append-only currency ledger with idempotency keys
 - [ ] Inventory, replacing the stub
 - [ ] Daily allowance
+- [ ] Prices, allowances and payouts in configuration
 - [ ] Shop shell with placeholder items
 - [ ] Ownership checks on live rooms
 
@@ -99,17 +108,22 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 ## Decisions
 
 - **Renderer:** start with PixiJS, and build a Phaser version only if phase 1 fails.
-- **Room size:** launch with 6 × 6 tiles. About 8 × 8 is the practical maximum for the fixed canvas.
+- **Room size:** start with 8 × 8 tiles, and confirm it on real phones in phase 1.
+- **Camera:** fixed, except on mobile, where it may zoom in and follow the player's moth.
+- **Grid:** positions and footprints are whole tiles. Sprites may be smaller than their footprint or stick out slightly.
+- **Rotation and light:** furniture has four views, with light from the upper left baked into each. There is no dynamic lighting.
+- **Avatars:** bake one sheet of about 80 sprites per player on save, instead of rendering every combination up front or stacking layers live.
 - **Ownership:** count items per type ("owns 3 chairs, placed 2") instead of giving each one an ID. Colours and variants belong to the placement.
-- **Source of truth:** the repo holds the last saved layout, the Colyseus room holds the live one, and Postgres holds money and items.
+- **Source of truth:** the repo holds the last saved layout, the Colyseus room holds the live one, and Postgres holds money, items and unsaved drafts.
 - **Lexicons:** use test accounts only until the end of phase 4, because published schemas are very hard to change.
 
 ## Risks
 
-- **Avatar customization:** each of the three body types is one flat sprite per direction, with any held item baked in. Clothing, wings and held items need aligned layers for 3 bodies in 8 directions, multiplied by any animation frames. Prove this in phase 1, before drawing a wardrobe.
+- **Avatar customization:** the moth generator has no poses yet, and every accessory must fit 3 bodies in 8 directions and every pose. Prove this in phase 1 with one accessory, before drawing a wardrobe.
 - **Depth sorting:** multi-tile and stacked items break simple `x + y` sorting. Restrict items to box-shaped footprints.
+- **Mobile camera:** zooming in hides part of the room, so players can miss friends or chat off-screen, and decorating has no moth to follow. Test both on a real phone.
 - **Moth size:** including antennae, Pip is about 63px tall, Luna 78px and Atlas 93px, against 104px walls. Atlas will hide the most furniture, so use it as the worst case when testing.
 
 ## Out of scope
 
-Physics, Bluesky NPCs, embeddable widgets, private spaces, multiple rooms per person and our own PDS.
+Physics, dynamic lighting, seasonal variants, player-made posters, Bluesky NPCs, embeddable widgets, private spaces, multiple rooms per person and our own PDS.
