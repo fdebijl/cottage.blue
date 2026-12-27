@@ -1,0 +1,61 @@
+name: dependabot-automerge
+
+on:
+  workflow_run:
+    workflows: ["Build Checks"]
+    types:
+      - completed
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    if: >
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.actor == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Merge the passing Dependabot PR
+        id: merge
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          match=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open \
+                    --json number,title --jq '.[0] // empty | [.number, .title] | @tsv')
+          if [ -z "$match" ]; then
+            echo "No open PR for branch $BRANCH — nothing to merge."
+            exit 0
+          fi
+          IFS=$'\t' read -r pr title <<< "$match"
+
+          # Majors, 0.x minors, and titles without a plain "from X to Y" version pair, are left for manual review
+          version='v?([0-9]+)(\.([0-9]+))?(\.[0-9]+)*([-+][^ ]*)?'
+          if ! [[ "$title" =~ \ from\ $version\ to\ $version(\ |$) ]]; then
+            echo "Cannot determine the update type of PR #$pr — leaving it for manual review."
+            exit 0
+          fi
+          if [ "${BASH_REMATCH[1]}" != "${BASH_REMATCH[6]}" ]; then
+            echo "PR #$pr is a major update — leaving it for manual review."
+            exit 0
+          fi
+          if [ "${BASH_REMATCH[1]}" = 0 ] && [ "${BASH_REMATCH[3]}" != "${BASH_REMATCH[8]}" ]; then
+            echo "PR #$pr is a pre-1.0 minor update, which may be breaking — leaving it for manual review."
+            exit 0
+          fi
+
+          echo "Merging PR #$pr for $BRANCH"
+          gh pr merge "$pr" --repo "$REPO" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+      # Merges made with GITHUB_TOKEN do not trigger push workflows, so the publish has to be dispatched
+      - name: Publish the updated images
+        if: steps.merge.outputs.merged == 'true'
+        run: gh workflow run docker-publish.yml --repo "$REPO" --ref main

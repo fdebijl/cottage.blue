@@ -1,0 +1,55 @@
+name: Build Checks
+
+on:
+  push:
+    # On main, Docker Publish calls this workflow before it publishes
+    branches-ignore: [main]
+  workflow_call:
+
+permissions: {}
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  checks:
+    name: Lint, typecheck and test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+  dry-run:
+    name: Build and run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start every service and wait until they are healthy
+        run: docker compose --profile app up --build --wait --wait-timeout 120
+      - name: Request the web client and the API
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<title>cottage.blue</title>'
+          curl -fsS http://localhost:2567/api/health
+      - name: Show logs
+        if: failure()
+        run: docker compose --profile app logs
