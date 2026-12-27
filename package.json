@@ -1,0 +1,34 @@
+{
+  "name": "cottage.blue",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run db:migrate && concurrently -k -n server,ingest,web \"npm run dev -w @cottage/server\" \"npm run dev -w @cottage/ingest\" \"npm run dev -w @cottage/web\"",
+    "build": "npm run build -w @cottage/web",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "db:migrate": "docker compose up -d --wait db && npm run migrate -w @cottage/db",
+    "db:generate": "npm run generate -w @cottage/db --"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@fdebijl/eslint-config": "2.1.0",
+    "@fdebijl/tsconfig": "1.2.2",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">= 24",
+    "npm": ">= 11"
+  }
+}

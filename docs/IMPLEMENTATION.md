@@ -1,6 +1,6 @@
 # Implementation plan: the bare framework
 
-This plan covers the framework for den.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
+This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
 
 "No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-6/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
 
@@ -12,7 +12,7 @@ apps/server      HTTP API, OAuth, Colyseus rooms
 apps/ingest      Jetstream consumer
 packages/core    Grid, room model, commands, economy and game rules (pure TypeScript)
 packages/render  Pixi renderer, no React or networking
-packages/lexicon blue.den.* schemas and validation
+packages/lexicon blue.cottage.* schemas and validation
 packages/db      Postgres schema and queries
 ```
 
@@ -24,9 +24,9 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 
 ### Phase 0: Foundation
 
-- [ ] Monorepo with the packages above, type checking, linting and tests
+- [x] Monorepo with the packages above, type checking, linting and tests
 - [ ] CI
-- [ ] Local Postgres and migrations
+- [x] Local Postgres and migrations
 - [ ] A hello-world deployed to the homelab server over HTTPS
 
 **Done when:** a push deploys the web client and the server.
@@ -76,13 +76,13 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 - [ ] OAuth with a confidential client, and cookie sessions
 - [ ] ADR for the room and avatar lexicons
 - [ ] Lexicons with validation, and saving to the repo with a record version check
-- [ ] Furniture catalogue, published as records in den.blue's own repo
+- [ ] Furniture catalogue, published as records in cottage.blue's own repo
 - [ ] Room thumbnails rendered on the server
 - [ ] Fetching records from the owner's PDS on first sign-in or first visit
 - [ ] Jetstream consumer with a stored cursor and idempotent writes
 - [ ] Room entry rules and blocks
 
-**Done when:** you can sign in and save, and an edit made outside den.blue shows up. Publish the lexicons only after this phase.
+**Done when:** you can sign in and save, and an edit made outside cottage.blue shows up. Publish the lexicons only after this phase.
 
 ### Phase 5: Economy
 

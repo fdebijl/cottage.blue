@@ -2,7 +2,7 @@ A virtual living room for the Atmosphere
 
 ### Overview
 Each person has an avatar, and a singular room that they can decorate, paint and use as they see fit. In this room they can hang out with their friends, 
-chat and generally shoot the shit. The avatar and room customization should be very in-depth, to the point that Den.blue could almost be used as a interior design tool.
+chat and generally shoot the shit. The avatar and room customization should be very in-depth, to the point that Cottage.blue could almost be used as a interior design tool.
 Avatar customization involves the size, shape and color of the player character, a wide range of clothing and accessories, facial features and wing design.
 The other facet driving customization should be the room: players should have access to an incredibly deep amount of customization for their room: wall paper, paint, window size/style/placement, doors, placement of furniture (more on that later), posters, choice of flooring, etc. etc.
 
@@ -49,6 +49,3 @@ See [GAPS.md](GAPS.md) for the decisions made so far.
 - Rooms start at 8 × 8 tiles. Do we want multiple layouts, or sizes that are adjustable within some bounds?
 - Do we publish room data in a repo or in a space, to more tightly allow who can view this room data?
 - How can we make the room lexicon generic enough that other appviews can consume it, if they want?
-- Should the architecture allow for more than one room, for futureproofing?
-- What infrastructure do we need to interface with the jetstream?
-- Should we have our own PDS, or do we rely on other PDS' for account registration?

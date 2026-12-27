@@ -1,0 +1,52 @@
+# Local development only. `docker compose up db` runs just the database, `--profile app` runs the production images too.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: cottage
+      POSTGRES_PASSWORD: cottage
+      POSTGRES_DB: cottage
+    ports:
+      - "127.0.0.1:5460:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cottage -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  server:
+    profiles: ["app"]
+    build:
+      context: .
+      target: server
+    environment:
+      DATABASE_URL: postgres://cottage:cottage@db:5432/cottage
+    ports:
+      - "127.0.0.1:2567:2567"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ingest:
+    profiles: ["app"]
+    build:
+      context: .
+      target: ingest
+    environment:
+      DATABASE_URL: postgres://cottage:cottage@db:5432/cottage
+    depends_on:
+      server:
+        condition: service_healthy
+
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  db:

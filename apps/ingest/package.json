@@ -1,0 +1,16 @@
+{
+  "name": "@cottage/ingest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=../../.env.development src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@cottage/db": "*",
+    "@cottage/lexicon": "*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

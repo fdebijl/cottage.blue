@@ -1,3 +1,41 @@
+# cottage.blue
+
+A virtual living room for atproto: isometric pixel art in the browser, multiplayer rooms, moths. Work follows the phases in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md); tick items off there as they land. Decisions live in [docs/adr](docs/adr), open questions in [docs/GAPS.md](docs/GAPS.md).
+
+## Layout
+
+npm workspaces, all named `@cottage/*`:
+
+- `apps/web`: React UI and the Pixi canvas, built by Vite
+- `apps/server`: HTTP API, and later OAuth and Colyseus rooms. Runs the migrations on startup
+- `apps/ingest`: Jetstream consumer
+- `packages/core`: grid, room model, commands and rules. Pure TypeScript: no DOM, Node or framework imports
+- `packages/render`: Pixi renderer. No React or networking
+- `packages/lexicon`: `blue.cottage.*` schemas and validation
+- `packages/db`: Drizzle schema, queries and migrations
+- `proto`: throwaway art prototypes, not linted or type-checked
+
+## Commands
+
+- `npm run dev`: Postgres on port 5460, migrations, server, ingest and web on http://localhost:5173
+- `npm run lint`, `npm run typecheck`, `npm test`
+- `npm run db:generate -- --name <what-changed>`: write a migration after editing `packages/db/src/schema.ts`. Never edit a migration that has been pushed
+- `docker compose --profile app up --build --wait`: run the production images, as CI does
+
+## Conventions
+
+- There is no build step for the packages, the server or ingest: Node runs the `.ts` files directly. Import with the `.ts` extension, and don't use enums, decorators, namespaces or parameter properties.
+- The browser holds no authority. Rules live in `core`, and the server checks every edit, price and payout against them.
+- Dependencies are pinned to exact versions. Colyseus and other 0.x packages can break on a minor.
+- TypeScript stays on 6 until typescript-eslint supports 7.
+- The web image enforces a Content-Security-Policy, which the dev server does not. Check the production image when you add an external host, inline script or worker.
+
+## Deployment
+
+A push to `main` runs the checks, then publishes one Docker Hub repository, `fdebijl/cottage.blue`, with a tag per service: `web-latest`, `server-latest`, `ingest-latest`, and `<service>-sha-<commit>` for each build. A new service needs a target in the `Dockerfile` and an entry in the matrix in `.github/workflows/docker-publish.yml`.
+
+Dependabot updates merge themselves once the checks pass, except majors and 0.x minors.
+
 ## Art direction
 
 Before drawing or changing anything visual (rooms, furniture, gardens, avatars, accessories), read [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) and look at the reference room it links to.

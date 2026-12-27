@@ -1,0 +1,23 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #b1b169;
+  color: #4b3429;
+  font-family: Georgia, serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+}
+
+#stage canvas {
+  display: block;
+}
+
+#ui {
+  position: relative;
+  padding: 1rem;
+}
