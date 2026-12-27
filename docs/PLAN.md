@@ -49,6 +49,3 @@ See [GAPS.md](GAPS.md) for the decisions made so far.
 - Rooms start at 8 × 8 tiles. Do we want multiple layouts, or sizes that are adjustable within some bounds?
 - Do we publish room data in a repo or in a space, to more tightly allow who can view this room data?
 - How can we make the room lexicon generic enough that other appviews can consume it, if they want?
-- Should the architecture allow for more than one room, for futureproofing?
-- What infrastructure do we need to interface with the jetstream?
-- Should we have our own PDS, or do we rely on other PDS' for account registration?
