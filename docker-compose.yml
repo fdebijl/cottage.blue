@@ -1,0 +1,20 @@
+# Local development only
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: cottage
+      POSTGRES_PASSWORD: cottage
+      POSTGRES_DB: cottage
+    ports:
+      - "127.0.0.1:5460:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cottage -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db:
