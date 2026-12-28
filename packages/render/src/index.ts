@@ -1,15 +1,7 @@
-// Lets Pixi run under a Content-Security-Policy without 'unsafe-eval'
-import 'pixi.js/unsafe-eval';
-
-import { Application } from 'pixi.js';
-
-const GRASS = '#b1b169';
-
-export const createStage = async (container: HTMLElement): Promise<Application> => {
-  const app = new Application();
-
-  await app.init({ background: GRASS, resizeTo: container, antialias: false });
-  container.append(app.canvas);
-
-  return app;
-};
+export { type CameraMode } from './camera.ts';
+export { type FrameSummary } from './frame-stats.ts';
+export { type FurnitureSource } from './furniture-library.ts';
+export { type MothState, type SeatReference } from './moth-view.ts';
+export { type RevealMode } from './reveal.ts';
+export { seatsOf, type SceneItem, type Seat } from './scene-item.ts';
+export { Stage, type Hit, type RevealSettings, type Scene, type StageEvents } from './stage.ts';

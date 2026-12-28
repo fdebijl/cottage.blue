@@ -8,6 +8,8 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@cottage/art": "*",
+    "@cottage/core": "*",
     "@cottage/render": "*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
