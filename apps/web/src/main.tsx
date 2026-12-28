@@ -1,23 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { App, type RoomStatus } from './App.tsx';
+import { App } from './App.tsx';
 import './style.css';
-import { TestRoom } from './test-room/test-room.ts';
 
-const root = createRoot(document.getElementById('ui')!);
-
-const show = (status: RoomStatus): void => root.render(
+createRoot(document.getElementById('ui')!).render(
   <StrictMode>
-    <App status={status} />
+    <App />
   </StrictMode>
 );
-
-show('loading');
-
-try {
-  show(await TestRoom.create(document.getElementById('stage')!));
-} catch (error) {
-  console.error(error);
-  show('failed');
-}
