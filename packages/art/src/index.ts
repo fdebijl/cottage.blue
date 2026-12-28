@@ -1,6 +1,7 @@
 export * from './colour.ts';
 export * from './depth.ts';
 export * from './direction.ts';
+export * from './furniture/sheet.ts';
 export * from './iso.ts';
 export { MOTH_BODIES, type MothBodyName } from './moth/bodies.ts';
 export { MOTH_ANCHOR, type HeldItem, type MothLook } from './moth/draw.ts';
@@ -10,4 +11,6 @@ export { MOTH_POSES, type MothAnimation } from './moth/poses.ts';
 export * from './moth/sheet.ts';
 export { PixelBuffer } from './pixel-buffer.ts';
 export * from './png.ts';
+export * from './room/marker.ts';
+export * from './room/shell.ts';
 export { type Frame, type Frames, type Sheet } from './sheet.ts';

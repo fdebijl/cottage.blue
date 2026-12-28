@@ -13,6 +13,8 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "npm run typecheck --workspaces",
     "test": "vitest run",
+    "art": "npm run build -w @cottage/art",
+    "art:preview": "npm run preview -w @cottage/art",
     "db:migrate": "docker compose up -d --wait db && npm run migrate -w @cottage/db",
     "db:generate": "npm run generate -w @cottage/db --"
   },
