@@ -1,10 +1,22 @@
+:root {
+  --ink: #4b3429;
+  --paper: #f6e9cb;
+  --paper-light: #fff3d6;
+  --paper-shade: #e4d2ac;
+  --line: #c9ad82;
+  --sage: #adb891;
+  --sage-dark: #808e6b;
+  --barn: #a85a45;
+  --gap: 0.75rem;
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
   overflow: hidden;
   background: #b1b169;
-  color: #4b3429;
+  color: var(--ink);
   font-family: Georgia, serif;
 }
 
@@ -21,30 +33,22 @@ body {
 
 /* Lets taps through to the room everywhere except on the cards */
 #ui {
-  position: relative;
-  box-sizing: border-box;
-  max-height: 100dvh;
-  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
-    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  position: fixed;
+  inset: 0;
   pointer-events: none;
 }
 
 main {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.card {
-  padding: 0.5rem 0.75rem;
-  border: 2px solid #4b3429;
-  background: #f6e9cb;
-  pointer-events: auto;
+  position: absolute;
+  inset: 0;
 }
 
 h1,
-p {
+h2,
+h3,
+p,
+dl,
+dd {
   margin: 0;
 }
 
@@ -52,53 +56,361 @@ h1 {
   font-size: 1.1rem;
 }
 
-p,
-details {
+h2 {
+  font-size: 1.05rem;
+}
+
+h3 {
+  font-size: 0.9rem;
+}
+
+p {
   font-size: 0.875rem;
 }
 
-summary {
+/* The shadows leave out the corners, which makes them look like pixel art */
+.card,
+.panel,
+.button {
+  margin: 3px;
+  background: var(--paper);
+  box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink);
+  pointer-events: auto;
+}
+
+.card {
+  padding: 0.5rem 0.75rem;
+}
+
+.corner {
+  position: absolute;
+  top: max(var(--gap), env(safe-area-inset-top));
+  left: max(var(--gap), env(safe-area-inset-left));
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+nav {
+  position: absolute;
+  top: max(var(--gap), env(safe-area-inset-top));
+  right: max(var(--gap), env(safe-area-inset-right));
+  display: flex;
+  gap: 0.6rem;
+}
+
+button {
+  color: inherit;
+  font: inherit;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
-details[open] {
-  max-height: calc(100dvh - 3rem);
-  overflow-y: auto;
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
-details label {
+button:focus-visible {
+  outline: 3px solid var(--barn);
+  outline-offset: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-bottom: 3px solid var(--paper-shade);
+  font-size: 0.95rem;
+}
+
+.button.square {
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+}
+
+.button:active:not(:disabled) {
+  border-bottom-color: var(--paper);
+  background: var(--paper-shade);
+}
+
+.icon {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.panel {
+  position: absolute;
+  top: max(var(--gap), env(safe-area-inset-top));
+  right: max(var(--gap), env(safe-area-inset-right));
+  bottom: max(var(--gap), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  /* Any wider, and a room of 8 tiles no longer fits next to it at 2× in a window of 1280 px */
+  width: 20.5rem;
+  padding: 0.75rem;
+}
+
+.panel > header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.6rem;
+}
+
+.panel h2 {
+  flex: 1;
+}
+
+/* The whole room is always visible on larger screens */
+.zoom {
+  display: none;
+}
+
+.tray {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.scroll {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 0;
+  /* Room for the outlines, which would be cut off otherwise */
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.scroll section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.segments {
+  display: flex;
+  margin: 3px;
+  box-shadow: 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink);
+}
+
+.segments button {
+  flex: 1;
   min-height: 2.25rem;
+  padding: 0 0.4rem;
+  border: 0;
+  background: var(--paper-light);
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 
-/* Anything smaller makes iOS zoom in on focus */
-select {
-  padding: 0.2rem;
-  border: 1px solid #8f6743;
-  background: #fff3d6;
+.segments button + button {
+  border-left: 2px solid var(--ink);
+}
+
+.segments button[aria-pressed='true'] {
+  background: var(--sage);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.item,
+.item button:first-child,
+.choice {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+}
+
+.item,
+.choice {
+  border: 2px solid var(--line);
+  background: var(--paper-light);
+  font-size: 0.8125rem;
+}
+
+.item {
+  grid-template-rows: 1fr auto;
+  justify-items: stretch;
+}
+
+.item button {
+  border: 0;
+  background: none;
+}
+
+.item button:first-child {
+  gap: 0.15rem;
+  padding: 0.5rem 0.25rem 0.35rem;
+}
+
+.item .count {
+  min-height: 2rem;
+  border-top: 2px solid var(--line);
+  color: #7a5538;
+  font-size: 0.75rem;
+}
+
+.item .count:disabled {
+  opacity: 1;
+}
+
+.item .count:hover:not(:disabled) {
+  background: var(--sage);
   color: inherit;
-  font: 1rem Georgia, serif;
 }
 
-input[type='checkbox'] {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: #a85a45;
+.picture {
+  display: grid;
+  place-items: center;
+  min-height: 5rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Moths differ in size, which should not make the cards uneven */
+.moths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.choice {
+  gap: 0.2rem;
+  padding: 3px;
+}
+
+.item:has(button:first-child:hover:not(:disabled)),
+.choice:hover {
+  border-color: var(--sage-dark);
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--sage);
+}
+
+.item canvas,
+.choice canvas {
+  image-rendering: pixelated;
+}
+
+.inspector {
+  display: grid;
+  /* Scrolls on a small screen, instead of squeezing the pictures */
+  grid-auto-rows: max-content;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 2px solid var(--line);
+  background: var(--paper-light);
+}
+
+.inspector .choice {
+  background: var(--paper);
+}
+
+.inspector .choice[aria-pressed='true'] {
+  background: var(--sage);
+}
+
+.hint {
+  color: #7a5538;
+  font-size: 0.8125rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions .button {
+  padding: 0 0.6rem;
+}
+
+.notices {
+  position: absolute;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  transform: translateX(-50%);
 }
 
 dl {
   display: grid;
   grid-template-columns: auto auto;
   gap: 0.2rem 1rem;
-  margin: 0.5rem 0 0;
-  padding-top: 0.5rem;
-  border-top: 1px solid #8f6743;
+  font-size: 0.875rem;
 }
 
 dd {
-  margin: 0;
   text-align: right;
+}
+
+/* On a phone in portrait, panels lie below the room */
+@media (max-width: 40rem) {
+  .panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: 46dvh;
+    margin: 3px 0 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -3px var(--ink);
+  }
+
+  .zoom {
+    display: contents;
+  }
+
+  main:has(.panel) .notices {
+    bottom: calc(46dvh + 1rem);
+  }
+
+  /* The room needs the space more */
+  main:has(.panel) .corner {
+    display: none;
+  }
+}
+
+/* Phones only have space for one of them at a time */
+@media (max-width: 40rem), (max-height: 34rem) {
+  .panel:has(.inspector) .tray {
+    display: none;
+  }
+
+  .inspector {
+    overflow-y: auto;
+  }
+
+  .inspector .choices {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
 }

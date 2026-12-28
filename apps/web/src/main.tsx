@@ -1,11 +1,23 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { App } from './App.tsx';
+import { App, type Status } from './App.tsx';
+import { Cottage } from './cottage/cottage.ts';
 import './style.css';
 
-createRoot(document.getElementById('ui')!).render(
+const root = createRoot(document.getElementById('ui')!);
+
+const show = (status: Status): void => root.render(
   <StrictMode>
-    <App />
+    <App status={status} />
   </StrictMode>
 );
+
+show('loading');
+
+try {
+  show(await Cottage.create(document.getElementById('stage')!));
+} catch (error) {
+  console.error(error);
+  show('failed');
+}
