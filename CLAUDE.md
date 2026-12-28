@@ -10,7 +10,8 @@ npm workspaces, all named `@cottage/*`:
 - `apps/server`: HTTP API, and later OAuth and Colyseus rooms. Runs the migrations on startup
 - `apps/ingest`: Jetstream consumer
 - `packages/core`: grid, room model, commands and rules. Pure TypeScript: no DOM, Node or framework imports
-- `packages/render`: Pixi renderer. No React or networking
+- `packages/art`: sprites drawn in code, and the generated furniture in `assets`. Runs in the browser and on the server, so no Pixi, DOM or Node imports outside `scripts` and tests
+- `packages/render`: Pixi renderer. No React or networking, and no rules: it draws what it is told
 - `packages/lexicon`: `blue.cottage.*` schemas and validation
 - `packages/db`: Drizzle schema, queries and migrations
 - `proto`: throwaway art prototypes, not linted or type-checked
@@ -19,6 +20,8 @@ npm workspaces, all named `@cottage/*`:
 
 - `npm run dev`: Postgres on port 5460, migrations, server, ingest and web on http://localhost:5173
 - `npm run lint`, `npm run typecheck`, `npm test`
+- `npm run art`: regenerate `packages/art/assets` after changing furniture. A test fails if you forget
+- `npm run art:preview`: draw every pose, rotation and colour to `previews/art`, to look at your changes
 - `npm run db:generate -- --name <what-changed>`: write a migration after editing `packages/db/src/schema.ts`. Never edit a migration that has been pushed
 - `docker compose --profile app up --build --wait`: run the production images, as CI does
 
@@ -26,6 +29,7 @@ npm workspaces, all named `@cottage/*`:
 
 - There is no build step for the packages, the server or ingest: Node runs the `.ts` files directly. Import with the `.ts` extension, and don't use enums, decorators, namespaces or parameter properties.
 - The browser holds no authority. Rules live in `core`, and the server checks every edit, price and payout against them.
+- Positions are in tiles, with tile (2, 3) running from (2, 3) to (3, 4). Heights and drawings are in native pixels, and only the camera knows about screen pixels.
 - Dependencies are pinned to exact versions. Colyseus and other 0.x packages can break on a minor.
 - TypeScript stays on 6 until typescript-eslint supports 7.
 - The web image enforces a Content-Security-Policy, which the dev server does not. Check the production image when you add an external host, inline script or worker.

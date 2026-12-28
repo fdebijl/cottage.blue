@@ -1,6 +1,6 @@
 # Implementation plan: the bare framework
 
-This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
+This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), [ADR 003](adr/003-sprite-pipeline.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
 
 "No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-6/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
 
@@ -11,6 +11,7 @@ apps/web         React UI + Pixi canvas
 apps/server      HTTP API, OAuth, Colyseus rooms
 apps/ingest      Jetstream consumer
 packages/core    Grid, room model, commands, economy and game rules (pure TypeScript)
+packages/art     Sprites drawn in code: moths, furniture and rooms (pure TypeScript)
 packages/render  Pixi renderer, no React or networking
 packages/lexicon blue.cottage.* schemas and validation
 packages/db      Postgres schema and queries
@@ -33,19 +34,22 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 
 ### Phase 1: Renderer
 
-- [ ] Walk, sit and generic interaction poses in the moth generator
-- [ ] Baking one sprite sheet per avatar, with one test accessory
-- [ ] Isometric projection and its inverse, matching the grid in the art direction
-- [ ] Depth sorting for multi-tile and stacked items
-- [ ] Hit testing
-- [ ] Whole-number scaling to fit the room, with the garden filling the rest of the screen, including on tall phones
-- [ ] A zoomed-in camera for mobile that follows the player's moth, with matching hit testing
-- [ ] Asset manifest and loader
-- [ ] Palette swaps for furniture
-- [ ] Animated avatar in 8 directions, played from its baked sheet
-- [ ] A test of fading or outlining items hidden behind the moth
+- [x] Walk, sit and generic interaction poses in the moth generator
+- [x] Baking one sprite sheet per avatar, with one test accessory
+- [x] Isometric projection and its inverse, matching the grid in the art direction
+- [x] Depth sorting for multi-tile and stacked items
+- [x] Hit testing
+- [x] Whole-number scaling to fit the room, with the garden filling the rest of the screen, including on tall phones
+- [x] A zoomed-in camera for mobile that follows the player's moth, with matching hit testing
+- [x] Asset manifest and loader
+- [x] Palette swaps for furniture
+- [x] Animated avatar in 8 directions, played from its baked sheet
+- [x] A test of fading or outlining items hidden behind the moth
+- [ ] A check on a real phone: frame rate, room size, camera and tap targets
 
 **Done when:** an 8 × 8 room with a multi-tile sofa in all four rotations, a window, and a moth that walks and sits sorts correctly and runs smoothly on a phone. This also decides whether ADR 001 is accepted.
+
+**Result of the hiding test:** a moth behind furniture should fade through it, which is now the default. Showing furniture through the moth does not work, because both a fade and an outline spoil its face. While decorating in phase 2, fade the whole moth instead. The test panel can still switch between all of them.
 
 ### Phase 2: Room model and editor
 
@@ -53,7 +57,7 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 - [ ] Commands, collision checks and undo, on whole tiles
 - [ ] Rotating furniture in quarter turns
 - [ ] Wall and floor slots for finishes, windows, doors and hanging items
-- [ ] Timbers and sun patches that follow the windows and doors
+- [ ] Timbers and sun patches that follow the windows and doors (they already follow the windows)
 - [ ] Editor and avatar panels in React
 - [ ] Local saves
 - [ ] A stub inventory in which the player owns everything
@@ -119,8 +123,8 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 
 ## Risks
 
-- **Avatar customization:** the moth generator has no poses yet, and every accessory must fit 3 bodies in 8 directions and every pose. Prove this in phase 1 with one accessory, before drawing a wardrobe.
-- **Depth sorting:** multi-tile and stacked items break simple `x + y` sorting. Restrict items to box-shaped footprints.
+- **Avatar customization:** every accessory must fit 3 bodies in 8 directions and every pose. One hat does, because it is drawn from the measurements of the head. Accessories on the mantle, such as brooches, are still unproven.
+- **Depth sorting:** multi-tile and stacked items break simple `x + y` sorting. The renderer sorts by footprint instead, which only works for footprints that are boxes and do not overlap.
 - **Mobile camera:** zooming in hides part of the room, so players can miss friends or chat off-screen, and decorating has no moth to follow. Test both on a real phone.
 - **Moth size:** including antennae, Pip is about 63px tall, Luna 78px and Atlas 93px, against 104px walls. Atlas will hide the most furniture, so use it as the worst case when testing.
 

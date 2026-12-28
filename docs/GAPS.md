@@ -34,7 +34,7 @@ The starting size is 8 × 8, or 64 tiles instead of 36. This is a proposal to te
 
 - The maximum number of moths in a room.
 - Whether two moths can stop on the same tile. Suggestion: no, so they don't hide each other.
-- How the mobile camera works while decorating, when there is no moth to follow. Suggestion: let the player drag the view.
+- How the mobile camera works while decorating, when there is no moth to follow. Suggestion: let the player drag the view. Phase 1 has this: the view stays where you drag it until the moth moves.
 
 ### 2. Furniture rotation
 
@@ -74,11 +74,11 @@ The number of permutations is only a problem if we render every combination up f
 | Generic interaction | 3 |
 | **Total** | **10 frames × 8 directions = 80 sprites** |
 
-The generator draws 80 sprites in 0.6-0.8 seconds on the development machine, and at under 2.1 KB per sprite a sheet stays below about 170 KB. For comparison, rendering 3 bodies × 6 palettes × 10 hats × 10 scarves up front would take 144,000 sprites.
+The generator draws all of them in 0.1-0.2 seconds on the development machine, and a sheet is 24-50 KB. For comparison, rendering 3 bodies × 6 palettes × 10 hats × 10 scarves up front would take 144,000 sprites.
 
-Each new animation frame adds 8 sprites per player. Each new hat adds none, but has to be drawn for all three bodies.
+Each new animation frame adds 8 sprites per player. Each new hat adds none, but has to fit all three bodies.
 
-`proto/moths/moth.mjs` has no poses yet. Adding them is the main work, and comes first in phase 1.
+**Still open:** who bakes the sheets that other players see, the server or every browser. Settle this in phase 4 ([ADR 003](adr/003-sprite-pipeline.md)).
 
 ## Before publishing lexicons
 
@@ -191,6 +191,6 @@ This does not block the framework, because phase 6 only builds a dummy game. It 
 
 ## Suggested next steps
 
-1. Use the prototype to mock up a furnished 8 × 8 room with four moths, a sofa in all four rotations and a seated moth. View it on a real phone, preferably also one with 2× density. This tests items 1-5 before a renderer is built around them.
+1. Open the test room on a real phone, preferably also one with 2× density. This tests items 1-5.
 2. Write the ADR for the room and avatar lexicons, covering items 2, 3 and 5-8.
 3. Write one page answering: "I open cottage.blue alone on a Tuesday. What do I do?"

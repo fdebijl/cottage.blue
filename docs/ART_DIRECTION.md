@@ -39,13 +39,17 @@ Never mix pixel sizes. Draw at native resolution; don't scale or rotate finished
 
 ### Object heights
 
-These come from the furnished room in [`proto/avatars/room.mjs`](../proto/avatars/room.mjs) and work next to the moths:
+These come from the furnished room in [`proto/avatars/room.mjs`](../proto/avatars/room.mjs) and the pieces in [`packages/art`](../packages/art/src/furniture/designs.ts), and work next to the moths:
 
 | Object | Height (px of `z`) |
 |---|---|
 | Coffee table | 17 |
 | TV console | 18 |
+| Sofa seat | 18 |
+| Side table | 20 |
 | Chair seat | 21 |
+| Table lamp | 29 |
+| Sofa back | 42 |
 | Chair back | 47 |
 | Floor lamp | 68 |
 | Bookshelf | 76 |
@@ -145,13 +149,25 @@ Players are moths wearing their wings as a mantle. There are three body types:
 
 All three share a mantle, a fluffy ruff, big shiny eyes, a small smile and blushing cheeks. Never remove or cover the ruff and the eyes: they are what makes the character recognisable.
 
-- **Use the sprites** in [`docs/design/round-6/sprites`](design/round-6/sprites), named `<body>-<direction>.png`. There are eight directions per body.
+- **The approved sprites** are in [`docs/design/round-6/sprites`](design/round-6/sprites), named `<body>-<direction>.png`. There are eight directions per body. The game draws the same moths in code, and a test checks that both match.
 - **Placement:** every sprite is 140 × 130 px, with the feet at `(69, 118)`. Put that point on the floor position.
 - **Don't rescale a sprite** to make a smaller or larger moth. Size comes from the body type.
 - **Don't re-outline or tint them.** They already use Storybook colours, and their plum outline sets them apart from the brown-inked scenery.
-- **Colour is separate from shape.** Any palette in `proto/moths/moth.mjs` works on any body; see the [shape and colour sheet](design/round-6/shapes-x-colours.png). Its Hawk, Ermine and Tiger rows are explorations, not body types.
+- **Colour is separate from shape.** Any palette in [`palettes.ts`](../packages/art/src/moth/palettes.ts) works on any body; see the [shape and colour sheet](design/round-6/shapes-x-colours.png). Its Hawk, Ermine and Tiger rows are explorations, not body types.
 - **Check furniture against all three.** Pip must not vanish behind it, and Atlas needs room to stand beside it.
 - **Draw clothing and accessories for each body.** Heads, ruffs and mantles differ in size and position, so one drawing won't fit all three. The mantle hides most of the body, so favour hats, scarves, brooches and things to hold.
+- **Nothing goes over the face**, not even to show furniture that a moth is standing in front of.
+
+### Poses
+
+| Pose | Frames | What moves |
+|---|---|---|
+| Idle | 2 | The second frame is a blink |
+| Walk | 4 | The feet step out from under the mantle, the body bobs and rocks, and the antennae and tails lag behind |
+| Sit | 1 | The mantle settles on the seat, the soles stick out in front, and the tails are tucked in |
+| Interact | 3 | A paw reaches out at chest height, below the ruff |
+
+A pose is a handful of numbers in [`poses.ts`](../packages/art/src/moth/poses.ts), so it works for every body, colour and accessory at once.
 
 ## Seasonal events
 
@@ -170,14 +186,63 @@ A seasonal variant may only change the garden, the weather and possibly the stat
 
 The linked images predate this rule and change more than it allows. Use them for the mood of the garden and walls. Watercolour does not fit the rule, because it needs every item repainted.
 
-## Drawing with the prototype renderer
+## Drawing in code
 
-The renderer is plain Node with no dependencies:
+Moths, furniture and the room itself are drawn in [`packages/art`](../packages/art). Look at the result after every change:
+
+```sh
+npm run art:preview   # every pose, rotation and colour, in previews/art
+npm run art           # updates the furniture files that the game loads
+```
+
+### Furniture
+
+Add a design to [`designs.ts`](../packages/art/src/furniture/designs.ts). It consists of boxes, with `x` and `y` in tiles, `z` in pixels and the front towards positive `y`:
+
+```ts
+const chest: FurnitureDesign = {
+  footprint: { width: 2, depth: 1 },
+  height: 20,
+  surface: 20, // other things can stand on top
+  variants: {
+    sage: tones('#c4cfae', '#93a07a', '#808e6b'),
+    barn: tones('#c4785f', '#a85a45', '#8f4a3c')
+  },
+  blocks: (paint) => [
+    block([0.1, 1.9], [0.1, 0.9], [0, 20], {
+      side: uprightWood(paint, 3),
+      // The seam of the lid, only on the front
+      front: (fromLeft, fromBottom) => (Math.abs(fromBottom - 13) < 0.6 ? INK : paint[1]),
+      top: paint[0]
+    })
+  ]
+};
+```
+
+You only describe the piece once. The code turns it, shades the right side, inks the edges, casts the shadow and recolours it.
+
+- Give each side its own pattern with `front`, `back`, `left` and `right`. Patterns count from the left edge as you look at that side, so they are never mirrored.
+- Boxes may touch, but not overlap. Otherwise there is no right order to draw them in.
+- `round` takes the corners off, which suits anything soft.
+- For something to sit on, add `seats` and the space above them as `occupied`. Whatever is in front of that space, such as an armrest, will cover the sitter.
+- The colours in `variants` are the only ones that change. Everything else, such as legs, keeps its own.
+
+### Accessories
+
+A hat in [`hats.ts`](../packages/art/src/moth/hats.ts) gets the position, size and direction of the head, and is drawn from those. That way one hat fits all three bodies. Check that it leaves the eyes free, and that the antennae still stick out.
+
+### Rules for every drawing
+
+- Use the seeded `hash()` and `valueNoise()`, never `Math.random()`, so every render is identical.
+- Compute patterns from the position on the surface, not from the position on the screen.
+
+### The prototypes
+
+`proto/` holds the renderer that was used to find the style. The garden and the seasonal variants only exist there. It is plain Node without dependencies:
 
 ```sh
 node proto/rooms/run.mjs storybook   # one room
 node proto/rooms/run.mjs 5           # all the seasonal variants
-node proto/moths/run.mjs             # moth sprites and sheets
 ```
 
 This overwrites the matching files in `previews/`, which is not checked in. The images linked from these docs are copies in `docs/design/`; copy a file across to update one.
@@ -185,43 +250,12 @@ This overwrites the matching files in `previews/`, which is not checked in. The 
 | File | Contents |
 |---|---|
 | `proto/core.mjs` | Pixel buffer, shapes, outlines, PNG export |
-| `proto/moths/moth.mjs` | The moths: `BODY_TYPES`, `PALETTES` and `moth(body, degrees, palette)` |
 | `proto/rooms/iso.mjs` | Isometric faces, walls, noise |
 | `proto/rooms/storybook.mjs` | The reference room |
 | `proto/rooms/cottage/kit.mjs` | Reusable trees, bushes, fences, ponds and paths |
 | `proto/rooms/cottage/*.mjs` | Seasonal variants |
 
-The basic recipe for furniture is a shadow first, then the faces inside `lay()`, which inks the silhouette for you. Save this in `proto/rooms/`:
-
-```js
-import {P, mix, vn} from './iso.mjs';
-import {draw} from './storybook.mjs';
-
-const INK = '#4b3429', PAINT = ['#c4cfae', '#93a07a', '#808e6b'];
-
-function chest(b, x0, x1, y0, y1, h) {
-  b.top(x0, x1 + .18, y0, y1 + .1, 0, (x, y, sx, sy) => mix(b.g(sx, sy), '#5a3d3a', .35));
-  b.lay(q => {
-    const side = (a, z, seed) => Math.abs(z - h * .62) < .6 ? INK
-      : vn(a * 2.2, z * .9, seed) > .62 ? PAINT[1] : PAINT[2];
-    q.fy(y1, x0, x1, 0, h, (a, z) => side(a, z, 3));
-    q.fx(x1, y0, y1, 0, h, (a, z) => mix(side(a, z, 4), '#4b3040', .3));
-    q.top(x0, x1, y0, y1, h, PAINT[0]);
-    q.ln([x0, y1, h], [x1, y1, h], INK);
-    q.ln([x1, y1, h], [x1, y0, h], INK);
-    q.ln([x1, y1, 0], [x1, y1, h], INK);
-  }, INK);
-}
-
-const room = draw();
-chest(room, 1.1, 2.9, 3.1, 3.9, 20); // fills a 2 × 1 footprint
-room.png('chest.png', 3);
-```
-
-- `fy` draws front-left faces, `fx` draws front-right faces, and `top` draws horizontal ones.
-- Draw from back to front, in order of `x + y`.
-- Use the seeded `hash()` and `vn()`, never `Math.random()`, so every render is identical.
-- The garden sits below the floor: `P(x, y, -9)` in the reference room. For `ground()`, pass the height with its sign (`-9`) if the pattern has to line up with the grid.
+Draw from back to front, in order of `x + y`. The garden sits below the floor: `P(x, y, -9)` in the reference room. For `ground()`, pass the height with its sign (`-9`) if the pattern has to line up with the grid.
 
 ## Before you call it done
 

@@ -69,6 +69,20 @@ Colyseus was chosen over Durable Objects because it provides the multiplayer fea
 
 This ADR stays Proposed until a PixiJS prototype confirms the renderer choice, in phase 1 of the [implementation plan](../IMPLEMENTATION.md). We will only build a Phaser version if that prototype fails.
 
+### Results of the prototype
+
+| Question | Result |
+|---|---|
+| Depth sorting | Works for sofas in all four rotations, lamps on a table, and moths that walk and sit. A test checks 300 random rooms |
+| Recolouring | Exact, on the CPU and without a shader. See [003](003-sprite-pipeline.md) |
+| Crisp pixels | Every native pixel is a whole, uniform block of screen pixels |
+| Our own work per frame | With 8 moths, about 5 ms on a desktop slowed down 6 times. A frame at 60 fps has 16.7 ms |
+| Content-Security-Policy | Runs under the production policy, including the worker |
+| Download | About 200 KB of compressed JavaScript, most of it PixiJS and React |
+| **Frame rate on a real phone** | **Not measured yet** |
+
+The frame rate is the only open question. The prototype ran without a GPU, which says nothing about phones. Open the test panel on a phone, turn on "Eight moths" and read the frames per second. If it stays close to the refresh rate of the screen, this ADR can be accepted.
+
 ## Consequences
 
 **Easier**
@@ -97,12 +111,13 @@ This ADR stays Proposed until a PixiJS prototype confirms the renderer choice, i
 
 **Follow-up work**
 
-- Build a small room in PixiJS, with a multi-tile sofa, a window and a moth animated from a baked sprite sheet. Check depth sorting, furniture recolouring and mobile frame rate. If any of these fall short, build the same room in Phaser 4 and compare.
+- Measure the frame rate of the prototype on a real phone. If it falls short, build the same room in Phaser 4 and compare.
 - Write a separate ADR for the room and avatar lexicons. Public repos versus spaces and running our own PDS are covered in [002](002-atproto-integration.md).
 
 ## References
 
 - [002: Use public repos, Jetstream and existing PDSes for atproto integration](002-atproto-integration.md)
+- [003: Draw sprites in code, and recolour them by replacing their palette](003-sprite-pipeline.md)
 - [PLAN.md](../PLAN.md)
 - [Implementation plan](../IMPLEMENTATION.md)
 - [Colyseus 0.18](https://colyseus.io/blog/colyseus-018-is-here/), [0.17](https://colyseus.io/blog/colyseus-017-is-here/), [reconnection](https://docs.colyseus.io/room/reconnection) and [netcode](https://docs.colyseus.io/netcode)
