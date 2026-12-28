@@ -4,7 +4,7 @@ A virtual living room for the [Atmosphere](https://atproto.com). You're a moth. 
 
 It's early days: you can walk a moth around a test room and sit on the sofas. The [plan](docs/PLAN.md) describes where it's going.
 
-![Three moths in a cosy cottage room](docs/design/round-6/storybook-with-moths.png)
+![Three moths in a cosy cottage room](docs/design/round-7/storybook-with-moths.png)
 
 ## Running it
 

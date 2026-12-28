@@ -98,17 +98,19 @@ const drawPart = (figure: Figure, paint: Paint, shift = { x: 0, y: 0 }, details?
   figure.buffer.blit(layer, shift.x, shift.y);
 };
 
+/** Thickness of the tails, relative to the first sketches */
+const TAIL_SCALE = 0.62;
+
 const drawTails = (figure: Figure): void => {
   const { body, palette, front, pose } = figure;
   // Tucked in when seated, so that they do not stick out through an armrest
-  const length = body.tails * (pose.seated ? 0.62 : 1);
+  const length = body.tails * (pose.seated ? 0.8 : 1);
 
   if (!length) {
     return;
   }
 
   const spread = (lerp(28, 66, Math.abs(front)) * Math.PI) / 180;
-  const scale = body.tails / 50;
 
   const tails = [-1, 1].map((wing) => {
     const along = (distance: number, bend: number) => {
@@ -127,9 +129,9 @@ const drawTails = (figure: Figure): void => {
     const tones = tip.x > CX + 4 ? palette.wing.slice(1) : palette.wing;
 
     drawPart(figure, (layer) => {
-      layer.capsule(root.x, root.y - 3, middle.x, middle.y, 5.6 * scale, 3.2 * scale, tones);
-      layer.capsule(middle.x, middle.y, tip.x, tip.y, 3.2 * scale, 2.7 * scale, tones);
-      layer.ellipse(tip.x + Math.sign(tip.x - middle.x) * 2, tip.y, 3.4 * scale + 0.4, 3 * scale + 0.4, palette.tailTip);
+      layer.capsule(root.x, root.y - 3, middle.x, middle.y, 5.6 * TAIL_SCALE, 3.2 * TAIL_SCALE, tones);
+      layer.capsule(middle.x, middle.y, tip.x, tip.y, 3.2 * TAIL_SCALE, 2.7 * TAIL_SCALE, tones);
+      layer.ellipse(tip.x + Math.sign(tip.x - middle.x) * 2, tip.y, 3.4 * TAIL_SCALE + 0.4, 3 * TAIL_SCALE + 0.4, palette.tailTip);
     });
   }
 };

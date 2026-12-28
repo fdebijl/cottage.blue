@@ -53,7 +53,7 @@ Furniture is built from boxes that the code rotates, sorts, shades and inks. Thi
 
 - Hit testing by the pixel, and showing a moth through the furniture that hides it, because the pixels are at hand.
 - Reviewing art: `npm run art:preview` draws every pose, rotation and colour.
-- Trusting changes to the moths: a test compares them with the [approved sprites](../design/round-6/sprites), pixel by pixel.
+- Trusting changes to the moths: a test compares them with the [approved sprites](../design/round-7/sprites), pixel by pixel.
 
 **Harder**
 

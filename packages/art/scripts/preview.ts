@@ -57,20 +57,40 @@ const save = async (name: string, rows: Cell[][], width: number, height: number)
   await writeFile(new URL(`${name}.png`, output), png);
 };
 
-await mkdir(output, { recursive: true });
+/** Saves a sprite as it is, without trimming or enlarging it */
+const saveSprite = async (name: string, image: PixelBuffer): Promise<void> => {
+  const { palette, pixels, width, frames } = packSheet([{ name, image, anchor: { x: 0, y: 0 } }]);
+  const { anchorX, anchorY, height } = frames[name]!;
+  const whole = new Uint8Array(image.width * image.height);
+
+  for (let y = 0; y < height; y++) {
+    whole.set(pixels.subarray(y * width, (y + 1) * width), (y - anchorY) * image.width - anchorX);
+  }
+
+  const png = await encodePng({ width: image.width, height: image.height, pixels: whole, palette });
+
+  await writeFile(new URL(`sprites/${name}.png`, output), png);
+};
+
+await mkdir(new URL('sprites/', output), { recursive: true });
 
 for (const [body, { palette }] of Object.entries(MOTH_BODIES) as [MothBodyName, (typeof MOTH_BODIES)[MothBodyName]][]) {
+  const held = body === 'pip' ? 'strawberry' : 'mug';
+
+  await Promise.all(DIRECTIONS.map((direction, turn) =>
+    saveSprite(`${body}-${direction}`, drawMoth({ body, palette, hat: null, held }, turn * 45))));
+
   const looks = [{ hat: null, held: null }, { hat: 'toadstool', held: 'mug' }] as const;
 
-  for (const { hat, held } of looks) {
+  for (const look of looks) {
     const rows = Object.values(MOTH_POSES).flat().map((pose) => DIRECTIONS.map((_, turn): Cell => (grid, corner) => {
       const at = { x: corner.x + MOTH_ANCHOR.x, y: corner.y + MOTH_ANCHOR.y };
 
       place(grid, drawMothShadow(body), MOTH_ANCHOR, at);
-      place(grid, drawMoth({ body, palette, hat, held }, turn * 45, pose), MOTH_ANCHOR, at);
+      place(grid, drawMoth({ body, palette, ...look }, turn * 45, pose), MOTH_ANCHOR, at);
     }));
 
-    await save(`moth-${body}${hat ? '-dressed' : ''}`, rows, MOTH_WIDTH, MOTH_HEIGHT + 4);
+    await save(`moth-${body}${look.hat ? '-dressed' : ''}`, rows, MOTH_WIDTH, MOTH_HEIGHT + 4);
   }
 }
 

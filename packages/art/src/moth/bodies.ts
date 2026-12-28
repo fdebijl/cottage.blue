@@ -50,7 +50,7 @@ export const MOTH_BODIES = {
     },
     feet: { spread: 6, radius: 5.2 },
     antennae: { dx: 18, dy: 21, curl: 7, bow: 2.6, comb: 4.6, combStep: 3 },
-    tails: 42,
+    tails: 33,
     hands: { y: 91, width: 10, height: 9, reach: 20, paw: 3.4 },
     mug: hex('#d9736a')
   },
@@ -79,21 +79,21 @@ export const MOTH_BODIES = {
     palette: 'russet',
     pattern: windows,
     tuft: 0,
-    head: { y: 51, rx: 18.5, ry: 16, exponent: 2.3 },
+    head: { y: 60, rx: 18, ry: 15.5, exponent: 2.3 },
     eyes: { radius: 5, spread: 0.56, dy: 1, lid: 1.3 },
-    ruff: { y: 67, radius: 20, height: 8, tuftRadius: 4, tufts: 13 },
+    ruff: { y: 75, radius: 18.5, height: 7, tuftRadius: 3.8, tufts: 13 },
     mantle: {
-      profile: [[66, 17], [72, 20.5], [82, 24.5], [94, 28.5], [105, 32], [113, 33]],
+      profile: [[74, 15.5], [79, 18.5], [87, 22], [97, 25.5], [106, 28.5], [113, 29]],
       opening: 3.4,
       hasSeam: false,
-      flare: 0.3,
+      flare: 0.22,
       parting: 7,
       hem: (angle) => 1.6 * Math.cos(angle * 8)
     },
-    feet: { spread: 7, radius: 5.8 },
-    antennae: { dx: 22, dy: 18, curl: 8, bow: 4, comb: 7.4, combStep: 2 },
+    feet: { spread: 6.5, radius: 5.5 },
+    antennae: { dx: 20, dy: 17, curl: 8, bow: 3.5, comb: 6.6, combStep: 2 },
     tails: 0,
-    hands: { y: 83, width: 11, height: 10, reach: 25, paw: 3.8 },
+    hands: { y: 87, width: 10, height: 9, reach: 22, paw: 3.6 },
     mug: hex('#7f9b7a')
   }
 } as const satisfies Record<string, MothBody>;

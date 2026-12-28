@@ -6,7 +6,7 @@ This guide is for anyone, human or agent, who draws rooms, furniture, gardens or
 
 ![The reference room](design/round-4/room-2-storybook.png)
 
-**This image is the source of truth.** Look at it before you draw anything. If this text and the image disagree, follow the image. The [version with moths](design/round-6/storybook-with-moths.png) shows the three player characters in place.
+**This image is the source of truth.** Look at it before you draw anything. If this text and the image disagree, follow the image. The [version with moths](design/round-7/storybook-with-moths.png) shows the three player characters in place.
 
 ## The rules that matter most
 
@@ -56,7 +56,7 @@ These come from the furnished room in [`proto/avatars/room.mjs`](../proto/avatar
 | Door | 86 |
 | Pip | 56, or 63 with antennae |
 | Luna | 70, or 78 with antennae |
-| Atlas | 85, or 93 with antennae |
+| Atlas | 76, or 83 with antennae |
 
 ## Palette
 
@@ -139,21 +139,22 @@ The garden has to fill any screen, from a wide monitor to a tall phone. Keep the
 
 Players are moths wearing their wings as a mantle. There are three body types:
 
-![Luna, Atlas and Pip in the reference room](design/round-6/storybook-with-moths.png)
+![Luna, Atlas and Pip in the reference room](design/round-7/storybook-with-moths.png)
 
 | Body | Shape | Mantle | Own colours (light to dark) |
 |---|---|---|---|
-| [Luna](design/round-6/moth-1-luna.png) | Medium, softly rounded, two long tails | Open at the front, eyespots | Sage `#e2e8b6` `#bfd296` `#94b27e` `#698b69` |
-| [Pip](design/round-6/moth-2-pip.png) | Tiny, big head, stubby antennae | Closed at the front, plain with a pale hem | Rose `#fbdccd` `#f0b4a8` `#da8788` `#ad5f76` |
-| [Atlas](design/round-6/moth-3-atlas.png) | Large, wide cape, big feathery antennae | Open at the front, wavy line, wing windows, dotted hem | Russet `#e8a067` `#ca7342` `#a04e35` `#73333a` |
+| [Luna](design/round-7/moth-1-luna.png) | Medium, softly rounded, two slim tails | Open at the front, eyespots | Sage `#e2e8b6` `#bfd296` `#94b27e` `#698b69` |
+| [Pip](design/round-7/moth-2-pip.png) | Tiny, big head, stubby antennae | Closed at the front, plain with a pale hem | Rose `#fbdccd` `#f0b4a8` `#da8788` `#ad5f76` |
+| [Atlas](design/round-7/moth-3-atlas.png) | Large, wide cape, big feathery antennae | Open at the front, wavy line, wing windows, dotted hem | Russet `#e8a067` `#ca7342` `#a04e35` `#73333a` |
 
 All three share a mantle, a fluffy ruff, big shiny eyes, a small smile and blushing cheeks. Never remove or cover the ruff and the eyes: they are what makes the character recognisable.
 
-- **The approved sprites** are in [`docs/design/round-6/sprites`](design/round-6/sprites), named `<body>-<direction>.png`. There are eight directions per body. The game draws the same moths in code, and a test checks that both match.
+- **The approved sprites** are in [`docs/design/round-7/sprites`](design/round-7/sprites), named `<body>-<direction>.png`. There are eight directions per body. The game draws the same moths in code, and a test checks that both match. To approve a new look, run `npm run art:preview` and copy `previews/art/sprites` there.
 - **Placement:** every sprite is 140 × 130 px, with the feet at `(69, 118)`. Put that point on the floor position.
 - **Don't rescale a sprite** to make a smaller or larger moth. Size comes from the body type.
 - **Don't re-outline or tint them.** They already use Storybook colours, and their plum outline sets them apart from the brown-inked scenery.
-- **Colour is separate from shape.** Any palette in [`palettes.ts`](../packages/art/src/moth/palettes.ts) works on any body; see the [shape and colour sheet](design/round-6/shapes-x-colours.png). Its Hawk, Ermine and Tiger rows are explorations, not body types.
+- **Colour is separate from shape.** Any palette in [`palettes.ts`](../packages/art/src/moth/palettes.ts) works on any body; see the [shape and colour sheet](design/round-6/shapes-x-colours.png), which still shows the larger Atlas and longer tails of round 6. Its Hawk, Ermine and Tiger rows are explorations, not body types.
+- **Mind the footprint.** A moth stands on one tile of 56 px wide. Wings, tails and antennae may stick out a little, but not much: Atlas and Luna are both just over 70 px wide.
 - **Check furniture against all three.** Pip must not vanish behind it, and Atlas needs room to stand beside it.
 - **Draw clothing and accessories for each body.** Heads, ruffs and mantles differ in size and position, so one drawing won't fit all three. The mantle hides most of the body, so favour hats, scarves, brooches and things to hold.
 - **Nothing goes over the face**, not even to show furniture that a moth is standing in front of.

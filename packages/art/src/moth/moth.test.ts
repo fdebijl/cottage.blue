@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 import { DIRECTIONS } from '../direction.ts';
+import { decodePng } from '../png.ts';
 import { MOTH_BODIES, type MothBodyName } from './bodies.ts';
 import { drawMoth, MOTH_ANCHOR, MOTH_HEIGHT, MOTH_WIDTH, type HeldItem, type MothLook } from './draw.ts';
 import { MOTH_POSES } from './poses.ts';
@@ -14,30 +14,24 @@ const DESIGNED_WITH: Record<MothBodyName, HeldItem> = { luna: 'mug', pip: 'straw
 const lookOf = (body: MothBodyName, extras: Partial<MothLook> = {}): MothLook =>
   ({ body, palette: MOTH_BODIES[body].palette, hat: null, held: null, ...extras });
 
-/** Reads one of the approved sprites: RGBA, with a single data chunk and unfiltered rows */
-const readSprite = (name: string): Uint32Array => {
-  const file = readFileSync(new URL(`../../../../docs/design/round-6/sprites/${name}.png`, import.meta.url));
-  const start = file.indexOf('IDAT');
-  const rows = inflateSync(file.subarray(start + 4, start + 4 + file.readUInt32BE(start - 4)));
-  const stride = MOTH_WIDTH * 4 + 1;
+/** Reads one of the approved sprites */
+const readSprite = async (name: string): Promise<Uint32Array> => {
+  const file = await readFile(new URL(`../../../../docs/design/round-7/sprites/${name}.png`, import.meta.url));
+  const { pixels, palette } = await decodePng(file);
 
-  return Uint32Array.from({ length: MOTH_WIDTH * MOTH_HEIGHT }, (_, index) => {
-    const offset = Math.floor(index / MOTH_WIDTH) * stride + 1 + (index % MOTH_WIDTH) * 4;
-    const [red, green, blue, alpha] = rows.subarray(offset, offset + 4) as unknown as [number, number, number, number];
-
-    return alpha ? ((alpha << 24) | (red << 16) | (green << 8) | blue) >>> 0 : 0;
-  });
+  return Uint32Array.from(pixels, (index) => palette[index]!);
 };
 
 describe('drawMoth', () => {
   describe.each(BODIES)('%s', (body) => {
     it.each(DIRECTIONS.map((direction, turn) => ({ direction, turn })))(
       'matches the approved sprite facing $direction',
-      ({ direction, turn }) => {
+      async ({ direction, turn }) => {
+        const approved = await readSprite(`${body}-${direction}`);
         const drawn = drawMoth(lookOf(body, { held: DESIGNED_WITH[body] }), turn * 45);
 
         // Comparing typed arrays with toEqual is slow, and its diff would be unreadable
-        expect(readSprite(`${body}-${direction}`).findIndex((colour, index) => colour !== drawn.data[index])).toBe(-1);
+        expect(approved.findIndex((colour, index) => colour !== drawn.data[index])).toBe(-1);
       }
     );
 

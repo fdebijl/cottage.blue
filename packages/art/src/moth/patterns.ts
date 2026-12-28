@@ -99,7 +99,7 @@ export const windows: WingPattern = ({ angle, y, hem, tone, palette, distanceTo 
     return darkest;
   }
 
-  const wave = fromHem - 20 - Math.sin(angle * 8) * 1.6;
+  const wave = fromHem - 17 - Math.sin(angle * 8) * 1.6;
 
   if (Math.abs(wave) < 1.1) {
     return palette.line;
@@ -109,7 +109,7 @@ export const windows: WingPattern = ({ angle, y, hem, tone, palette, distanceTo 
     return darkest;
   }
 
-  for (const [spot, row, size] of [[1.02, 29, 1], [2.35, 30, 1.15]] as const) {
+  for (const [spot, row, size] of [[1.02, 25, 0.9], [2.35, 25.5, 1]] as const) {
     const dx = distanceTo(spot);
 
     if (dx !== null) {

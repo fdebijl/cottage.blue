@@ -186,7 +186,7 @@ This does not block the framework, because phase 6 only builds a dummy game. It 
 ## Contradictions between documents
 
 - [x] **Seasonal variants and movable windows.** Seasonal variants are a later nice-to-have, limited to the garden and possibly the static parts of the walls. Furniture, windows, doors, moths and other dynamic assets have no seasonal versions. Separately, the base room still has to draw its timbers and sun patches around wherever the player puts the windows; this is now in phase 2.
-- [x] **Old and new moths.** Round 6 is correct. The art direction already describes Luna, Pip and Atlas.
+- [x] **Old and new moths.** Round 6 is correct, with a smaller Atlas and shorter tails since round 7. The art direction already describes Luna, Pip and Atlas.
 - [x] **Bluesky follow-ups missing from the plan.** Now [gap 15](#15-bluesky-posts-in-minigames).
 
 ## Suggested next steps

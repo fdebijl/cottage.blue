@@ -2,7 +2,7 @@
 
 This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), [ADR 003](adr/003-sprite-pipeline.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
 
-"No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-6/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
+"No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-7/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
 
 ## Structure
 
@@ -126,7 +126,7 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 - **Avatar customization:** every accessory must fit 3 bodies in 8 directions and every pose. One hat does, because it is drawn from the measurements of the head. Accessories on the mantle, such as brooches, are still unproven.
 - **Depth sorting:** multi-tile and stacked items break simple `x + y` sorting. The renderer sorts by footprint instead, which only works for footprints that are boxes and do not overlap.
 - **Mobile camera:** zooming in hides part of the room, so players can miss friends or chat off-screen, and decorating has no moth to follow. Test both on a real phone.
-- **Moth size:** including antennae, Pip is about 63px tall, Luna 78px and Atlas 93px, against 104px walls. Atlas will hide the most furniture, so use it as the worst case when testing.
+- **Moth size:** including antennae, Pip is about 63px tall, Luna 78px and Atlas 83px, against 104px walls. Atlas will hide the most furniture, so use it as the worst case when testing.
 
 ## Out of scope
 
