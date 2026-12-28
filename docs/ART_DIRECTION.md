@@ -193,7 +193,7 @@ Moths, furniture and the room itself are drawn in [`packages/art`](../packages/a
 
 ```sh
 npm run art:preview   # every pose, rotation and colour, in previews/art
-npm run art           # updates the furniture files that the game loads
+npm run art           # updates the furniture and fixtures that the game loads
 ```
 
 ### Furniture
@@ -204,7 +204,7 @@ Add a design to [`designs.ts`](../packages/art/src/furniture/designs.ts). It con
 const chest: FurnitureDesign = {
   footprint: { width: 2, depth: 1 },
   height: 20,
-  surface: 20, // other things can stand on top
+  surface: 20, // small things can stand on top
   variants: {
     sage: tones('#c4cfae', '#93a07a', '#808e6b'),
     barn: tones('#c4785f', '#a85a45', '#8f4a3c')
@@ -225,8 +225,36 @@ You only describe the piece once. The code turns it, shades the right side, inks
 - Give each side its own pattern with `front`, `back`, `left` and `right`. Patterns count from the left edge as you look at that side, so they are never mirrored.
 - Boxes may touch, but not overlap. Otherwise there is no right order to draw them in.
 - `round` takes the corners off, which suits anything soft.
+- Set `isSmall` for anything that may stand on a table.
 - For something to sit on, add `seats` and the space above them as `occupied`. Whatever is in front of that space, such as an armrest, will cover the sitter. The shadow of the sitter falls on every top at the height of the seat.
 - The colours in `variants` are the only ones that change. Everything else, such as legs, keeps its own.
+
+### Windows, doors and things on the wall
+
+Add a design to [`fixtures/designs.ts`](../packages/art/src/fixtures/designs.ts). It covers whole tiles of 28 px along the wall, and is drawn on a flat wall, with the distance from the left edge and the height in px:
+
+```ts
+const poster: FixtureDesign = {
+  kind: 'hanging',
+  width: 1,
+  variants: { barn: tones('#c67c64', '#b2634b', '#964f40') },
+  draw: (canvas, [light, base]) =>
+    canvas.face(4, 24, 52, 80, (fromLeft, z) => {
+      const fromEdge = Math.min(fromLeft - 4, 24 - fromLeft, z - 52, 80 - z);
+
+      return fromEdge < 1 ? INK : z > 70 ? light : base;
+    })
+};
+```
+
+- The code slants it for both walls, darkens the left one, and never mirrors it.
+- Leave about 4 px free on both sides, where the timbers are.
+- A window needs `glass`, which gives the sunlight on the floor its shape. Only the right wall lets the sun in.
+- The room puts timbers beside windows and doors by itself, but not beside anything that hangs.
+
+### Paint, paper and floors
+
+Finishes in [`finishes.ts`](../packages/art/src/room/finishes.ts) are drawn while the game runs, because a room can have any size. Each one is a function from a position to a colour. Keep them quieter than the furniture, and try them in a whole room: `npm run art:preview` draws a few.
 
 ### Accessories
 

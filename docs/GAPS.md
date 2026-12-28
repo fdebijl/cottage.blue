@@ -34,7 +34,7 @@ The starting size is 8 × 8, or 64 tiles instead of 36. This is a proposal to te
 
 - The maximum number of moths in a room.
 - Whether two moths can stop on the same tile. Suggestion: no, so they don't hide each other.
-- How the mobile camera works while decorating, when there is no moth to follow. Suggestion: let the player drag the view. Phase 1 has this: the view stays where you drag it until the moth moves.
+- How the mobile camera works while decorating, when there is no moth to follow. Phase 2 has a proposal to try on a real phone: dragging the floor scrolls, dragging a selected item moves it and scrolls at the edges, and a button shows the whole room.
 
 ### 2. Furniture rotation
 
@@ -127,7 +127,7 @@ This is the biggest product risk. Hanging out needs two people online at once, w
 
 Newcomers currently face another provider's signup screen before they can do anything.
 
-**Suggestion:** use the local saves from phase 2 to let people decorate first, and carry the room over when they sign in.
+**Suggestion:** use the local saves from phase 2 to let people decorate first, and carry the room over when they sign in. The saves exist now, and already work without an account.
 
 ### 11. Economy balance
 

@@ -1,6 +1,6 @@
 # Implementation plan: the bare framework
 
-This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), [ADR 003](adr/003-sprite-pipeline.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
+This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), [ADR 003](adr/003-sprite-pipeline.md), [ADR 004](adr/004-room-model.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
 
 "No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-7/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
 
@@ -11,7 +11,7 @@ apps/web         React UI + Pixi canvas
 apps/server      HTTP API, OAuth, Colyseus rooms
 apps/ingest      Jetstream consumer
 packages/core    Grid, room model, commands, economy and game rules (pure TypeScript)
-packages/art     Sprites drawn in code: moths, furniture and rooms (pure TypeScript)
+packages/art     Sprites drawn in code: moths, furniture, fixtures and rooms (pure TypeScript)
 packages/render  Pixi renderer, no React or networking
 packages/lexicon blue.cottage.* schemas and validation
 packages/db      Postgres schema and queries
@@ -49,20 +49,22 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 
 **Done when:** an 8 × 8 room with a multi-tile sofa in all four rotations, a window, and a moth that walks and sits sorts correctly and runs smoothly on a phone. This also decides whether ADR 001 is accepted.
 
-**Result of the hiding test:** a moth behind furniture should fade through it, which is now the default. Showing furniture through the moth does not work, because both a fade and an outline spoil its face. While decorating in phase 2, fade the whole moth instead. The test panel can still switch between all of them.
+**Result of the hiding test:** a moth behind furniture should fade through it, which is now the default. Showing furniture through the moth does not work, because both a fade and an outline spoil its face. While decorating, the whole moth fades instead.
 
 ### Phase 2: Room model and editor
 
-- [ ] Room and avatar models, with dimensions stored as data
-- [ ] Commands, collision checks and undo, on whole tiles
-- [ ] Rotating furniture in quarter turns
-- [ ] Wall and floor slots for finishes, windows, doors and hanging items
-- [ ] Timbers and sun patches that follow the windows and doors (they already follow the windows)
-- [ ] Editor and avatar panels in React
-- [ ] Local saves
-- [ ] A stub inventory in which the player owns everything
+- [x] Room and avatar models, with dimensions stored as data
+- [x] Commands, collision checks and undo, on whole tiles
+- [x] Rotating furniture in quarter turns
+- [x] Wall and floor slots for finishes, windows, doors and hanging items
+- [x] Timbers and sun patches that follow the windows and doors
+- [x] Editor and avatar panels in React
+- [x] Local saves
+- [x] A stub inventory in which the player owns everything
 
 **Done when:** you can decorate a room, reload, and get the same room back.
+
+The rules, and why undo is a command too, are in [ADR 004](adr/004-room-model.md). Tapping with a finger selects an item first, so that a full room can still be scrolled; a mouse can drag anything right away. **Not tested on a real phone yet.** To see how smoothly it runs there, open the page with `?stats`.
 
 ### Phase 3: Multiplayer
 
