@@ -1,6 +1,6 @@
 # 003: Draw sprites in code, and recolour them by replacing their palette
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Deciders:** Floris de Bijl
 
