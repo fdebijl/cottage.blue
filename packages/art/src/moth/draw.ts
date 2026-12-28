@@ -1,3 +1,5 @@
+import type { Avatar } from '@cottage/core';
+
 import { hex, mix, TRANSPARENT, withAlpha, type Colour } from '../colour.ts';
 import { clamp, hash, lerp } from '../noise.ts';
 import { PixelBuffer } from '../pixel-buffer.ts';
@@ -7,7 +9,7 @@ import { MOTH_PALETTES, type MothPalette, type MothPaletteName } from './palette
 import { MOTH_POSES, type MothPose } from './poses.ts';
 
 /** Everything a player chooses about their moth */
-export interface MothLook {
+export interface MothLook extends Avatar {
   body: MothBodyName;
   palette: MothPaletteName;
   hat: HatName | null;
@@ -300,7 +302,7 @@ const drawMantle = (figure: Figure): void => {
   }, figure.bodyShift);
 };
 
-const HELD_ITEMS: Record<HeldItem, (figure: Figure, x: number, y: number) => { paint: Paint; details?: Paint }> = {
+export const HELD_ITEMS: Record<HeldItem, (figure: Figure, x: number, y: number) => { paint: Paint; details?: Paint }> = {
   mug: ({ body: { hands: { width, height }, mug }, side }, x, y) => ({
     paint: (layer) => {
       // The handle is behind the mug when seen from the side

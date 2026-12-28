@@ -9,6 +9,7 @@ export { HATS, type HatName } from './moth/hats.ts';
 export { MOTH_PALETTES, type MothPaletteName } from './moth/palettes.ts';
 export { MOTH_POSES, type MothAnimation } from './moth/poses.ts';
 export * from './moth/sheet.ts';
+export { WARDROBE } from './moth/wardrobe.ts';
 export { PixelBuffer } from './pixel-buffer.ts';
 export * from './png.ts';
 export * from './room/marker.ts';
