@@ -7,7 +7,7 @@ export * from './furniture/sheet.ts';
 export * from './iso.ts';
 export * from './manifest.ts';
 export { MOTH_BODIES, type MothBodyName } from './moth/bodies.ts';
-export { MOTH_ANCHOR, type HeldItem, type MothLook } from './moth/draw.ts';
+export { drawMoth, MOTH_ANCHOR, type HeldItem, type MothLook } from './moth/draw.ts';
 export { HATS, type HatName } from './moth/hats.ts';
 export { MOTH_PALETTES, type MothPaletteName } from './moth/palettes.ts';
 export { MOTH_POSES, type MothAnimation } from './moth/poses.ts';

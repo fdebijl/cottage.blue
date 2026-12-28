@@ -1,14 +1,17 @@
-import { bakeMoth, drawShell, type MothLook, type RoomShell, type Sheet } from '@cottage/art';
+import { bakeMoth, drawMoth, drawShell, MOTH_ANCHOR, type MothLook, type RoomShell, type Sheet } from '@cottage/art';
 
 export type BakeRequest =
+  /** Every pose in every direction */
   | { id: number; kind: 'moth'; look: MothLook }
+  /** One moth that faces the viewer */
+  | { id: number; kind: 'portrait'; look: MothLook }
   | { id: number; kind: 'shell'; shell: RoomShell };
 
 /** A drawing that does not share a palette */
 export interface FlatImage {
   width: number;
   height: number;
-  /** Position of the back corner of the floor */
+  /** The pixel that belongs on the position of whatever is drawn */
   origin: { x: number; y: number };
   data: Uint32Array;
 }
@@ -24,7 +27,9 @@ const bake = (request: BakeRequest): { result: Sheet | FlatImage; buffer: ArrayB
     return { result, buffer: result.pixels.buffer };
   }
 
-  const { width, height, origin, data } = drawShell(request.shell);
+  const { width, height, data, origin } = request.kind === 'portrait'
+    ? Object.assign(drawMoth(request.look, 0), { origin: MOTH_ANCHOR })
+    : drawShell(request.shell);
 
   return { result: { width, height, origin, data }, buffer: data.buffer };
 };

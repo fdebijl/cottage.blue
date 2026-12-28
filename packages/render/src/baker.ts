@@ -2,7 +2,9 @@ import type { MothLook, RoomShell, Sheet } from '@cottage/art';
 
 import type { BakeRequest, BakeResponse, FlatImage } from './bake.worker.ts';
 
-type Job = Omit<Extract<BakeRequest, { kind: 'moth' }>, 'id'> | Omit<Extract<BakeRequest, { kind: 'shell' }>, 'id'>;
+type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
+
+type Job = WithoutId<BakeRequest>;
 
 /** Draws sprites in a worker, because a full set of poses would freeze a phone for a moment */
 export class Baker {
@@ -31,6 +33,10 @@ export class Baker {
 
   moth(look: MothLook): Promise<Sheet> {
     return this.#run({ kind: 'moth', look }) as Promise<Sheet>;
+  }
+
+  portrait(look: MothLook): Promise<FlatImage> {
+    return this.#run({ kind: 'portrait', look }) as Promise<FlatImage>;
   }
 
   shell(shell: RoomShell): Promise<FlatImage> {
