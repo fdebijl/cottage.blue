@@ -12,6 +12,7 @@ export * from './moth/sheet.ts';
 export { WARDROBE } from './moth/wardrobe.ts';
 export { PixelBuffer } from './pixel-buffer.ts';
 export * from './png.ts';
+export { drawSwatch, FINISHES } from './room/finishes.ts';
 export * from './room/marker.ts';
 export * from './room/shell.ts';
 export { type Frame, type Frames, type Sheet } from './sheet.ts';
