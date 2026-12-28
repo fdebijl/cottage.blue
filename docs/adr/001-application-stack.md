@@ -1,6 +1,6 @@
 # 001: Use PixiJS, React and Colyseus as the application stack
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Deciders:** Floris de Bijl
 

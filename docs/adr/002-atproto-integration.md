@@ -1,6 +1,6 @@
 # 002: Use public repos, Jetstream and existing PDSes for atproto integration
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Deciders:** Floris de Bijl
 
