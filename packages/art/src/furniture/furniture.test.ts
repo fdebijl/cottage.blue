@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import { hex } from '../colour.ts';
 import { HALF_TILE_HEIGHT } from '../iso.ts';
+import type { AssetManifest } from '../manifest.ts';
 import { decodePng } from '../png.ts';
 import type { Sheet } from '../sheet.ts';
 import { FURNITURE, type FurnitureDesign } from './designs.ts';
-import { drawFurniture, drawPlaceholder, furnitureFrame, seatShadowFrame, type AssetManifest } from './sheet.ts';
+import { drawFurniture, drawPlaceholder, furnitureFrame, seatShadowFrame } from './sheet.ts';
 import { drawSolid } from './solid.ts';
 
 const DESIGNS = Object.entries<FurnitureDesign>(FURNITURE).map(([name, design]) => ({ name, design }));

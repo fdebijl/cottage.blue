@@ -19,8 +19,10 @@ export interface FurnitureDesign {
   seats?: readonly Seat[];
   /** The space above the seats */
   occupied?: Box;
-  /** Height of a top that can hold other items */
+  /** Height of a top that can hold small items */
   surface?: number;
+  /** Small enough to stand on the top of something else */
+  isSmall?: boolean;
 }
 
 const DARK_WOOD = hex('#7a5538');
@@ -136,6 +138,7 @@ const MOTH_CUTOUT = ['x.....x', 'xx.x.xx', 'xxxxxxx', '.xxxxx.', '..x.x..'];
 const lamp: FurnitureDesign = {
   footprint: { width: 1, depth: 1 },
   height: 29,
+  isSmall: true,
   variants: {
     cream: tones('#fff0c4', '#f3dda0', '#d9b46c'),
     rose: tones('#f6cdb8', '#e2a08c', '#bf7466')

@@ -1,22 +1,38 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 
+import { FIXTURES } from '../src/fixtures/designs.ts';
+import { drawFixture } from '../src/fixtures/sheet.ts';
 import { FURNITURE } from '../src/furniture/designs.ts';
-import { drawFurniture, type AssetManifest, type FurnitureAsset } from '../src/furniture/sheet.ts';
+import { drawFurniture } from '../src/furniture/sheet.ts';
+import type { AssetManifest } from '../src/manifest.ts';
 import { encodePng } from '../src/png.ts';
+import type { Sheet } from '../src/sheet.ts';
 
 const output = new URL('../assets/', import.meta.url);
-const furniture: Record<string, FurnitureAsset> = {};
 
-await rm(new URL('furniture/', output), { recursive: true, force: true });
-await mkdir(new URL('furniture/', output), { recursive: true });
+/** Draws a set of designs into one folder, and returns what belongs in the manifest */
+const build = async <Design, Asset extends { image: string }>(
+  folder: string,
+  designs: Readonly<Record<string, Design>>,
+  draw: (name: string, design: Design) => { asset: Asset; sheet: Sheet }
+): Promise<Record<string, Asset>> => {
+  await rm(new URL(`${folder}/`, output), { recursive: true, force: true });
+  await mkdir(new URL(`${folder}/`, output), { recursive: true });
 
-for (const [name, design] of Object.entries(FURNITURE)) {
-  const { asset, sheet } = drawFurniture(name, design);
+  const assets = await Promise.all(Object.entries(designs).map(async ([name, design]) => {
+    const { asset, sheet } = draw(name, design);
 
-  furniture[name] = asset;
-  await writeFile(new URL(`furniture/${asset.image}`, output), await encodePng(sheet));
-}
+    await writeFile(new URL(`${folder}/${asset.image}`, output), await encodePng(sheet));
 
-const manifest: AssetManifest = { furniture };
+    return [name, asset] as const;
+  }));
+
+  return Object.fromEntries(assets);
+};
+
+const manifest: AssetManifest = {
+  furniture: await build('furniture', FURNITURE, drawFurniture),
+  fixtures: await build('fixtures', FIXTURES, drawFixture)
+};
 
 await writeFile(new URL('manifest.json', output), `${JSON.stringify(manifest, null, 2)}\n`);

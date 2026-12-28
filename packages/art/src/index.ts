@@ -1,8 +1,11 @@
 export * from './colour.ts';
 export * from './depth.ts';
 export * from './direction.ts';
+export type { WindowGlass } from './fixtures/designs.ts';
+export * from './fixtures/sheet.ts';
 export * from './furniture/sheet.ts';
 export * from './iso.ts';
+export * from './manifest.ts';
 export { MOTH_BODIES, type MothBodyName } from './moth/bodies.ts';
 export { MOTH_ANCHOR, type HeldItem, type MothLook } from './moth/draw.ts';
 export { HATS, type HatName } from './moth/hats.ts';

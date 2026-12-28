@@ -1,27 +1,20 @@
-import { ROTATIONS, type Footprint, type Rotation } from '@cottage/core';
+import { ROTATIONS, type FurnitureType, type Rotation } from '@cottage/core';
 
-import { hex, toHex } from '../colour.ts';
-import { packSheet, type Frames, type Sheet, type Sprite } from '../sheet.ts';
+import { hex } from '../colour.ts';
+import { describeVariants, packSheet, type Frames, type Replacements, type Sheet, type Sprite } from '../sheet.ts';
 import type { FurnitureDesign } from './designs.ts';
 import { drawSolid, type Seat } from './solid.ts';
 
 /** What the renderer needs to know about a piece of furniture, next to its PNG */
-export interface FurnitureAsset {
+export interface FurnitureAsset extends FurnitureType {
   /** Name of the PNG, which holds all four rotations */
   image: string;
-  footprint: Footprint;
   /** Heights are in native pixels */
   height: number;
-  /** Height of a top that can hold other items, or null if nothing can stand on it */
-  surface: number | null;
   seats: readonly Seat[];
   frames: Frames;
   /** The palette entries to replace for every colour a player can pick. The default colour replaces nothing. */
-  variants: Readonly<Record<string, Readonly<Record<number, string>>>>;
-}
-
-export interface AssetManifest {
-  furniture: Readonly<Record<string, FurnitureAsset>>;
+  variants: Readonly<Record<string, Replacements>>;
 }
 
 /** `view` is the whole piece, `front` the part that covers whoever sits in it, and `shadow` lies on the floor */
@@ -33,7 +26,7 @@ export const furnitureFrame = (rotation: Rotation, layer: FurnitureLayer): strin
 export const seatShadowFrame = (rotation: Rotation, seat: number): string => `seat-${seat}-${rotation}`;
 
 export const drawFurniture = (name: string, design: FurnitureDesign): { asset: FurnitureAsset; sheet: Sheet } => {
-  const { footprint, height, surface = null, seats = [], variants, blocks, occupied } = design;
+  const { footprint, height, surface = null, isSmall = false, seats = [], variants, blocks, occupied } = design;
   const colours = Object.keys(variants);
 
   const sprites = ROTATIONS.flatMap((rotation): Sprite[] => {
@@ -63,10 +56,6 @@ export const drawFurniture = (name: string, design: FurnitureDesign): { asset: F
 
   const sheet = packSheet(sprites);
 
-  const replacements = [sheet.palette, ...sheet.variants].map((palette) =>
-    Object.fromEntries(palette.flatMap((colour, index) =>
-      (colour === sheet.palette[index] ? [] : [[index, toHex(colour)]]))));
-
   return {
     sheet,
     asset: {
@@ -74,9 +63,10 @@ export const drawFurniture = (name: string, design: FurnitureDesign): { asset: F
       footprint,
       height,
       surface,
+      isSmall,
       seats,
       frames: sheet.frames,
-      variants: Object.fromEntries(colours.map((colour, index) => [colour, replacements[index]!]))
+      variants: describeVariants(sheet, colours)
     }
   };
 };

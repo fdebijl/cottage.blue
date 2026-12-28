@@ -1,4 +1,4 @@
-import { TRANSPARENT, type Colour } from './colour.ts';
+import { toHex, TRANSPARENT, type Colour } from './colour.ts';
 import type { PixelBuffer } from './pixel-buffer.ts';
 
 /** Where a sprite is in its sheet, and which of its pixels belongs on the position of the object */
@@ -130,3 +130,15 @@ export const packSheet = (sprites: readonly Sprite[]): Sheet => {
     frames: Object.fromEntries(sprites.map(({ name }) => [name, frames[name]!]))
   };
 };
+
+/** Palette entries and the colours to replace them with */
+export type Replacements = Readonly<Record<number, string>>;
+
+/** Lists what to replace for every colour a player can pick, given in the order of the variants of the sheet */
+export const describeVariants = ({ palette, variants }: Sheet, names: readonly string[]): Record<string, Replacements> =>
+  Object.fromEntries(names.map((name, variant) => {
+    const colours = [palette, ...variants][variant]!;
+
+    return [name, Object.fromEntries(colours.flatMap((colour, index) =>
+      (colour === palette[index] ? [] : [[index, toHex(colour)]])))];
+  }));

@@ -8,6 +8,7 @@
       },
       "height": 42,
       "surface": null,
+      "isSmall": false,
       "seats": [
         {
           "x": 0.62,
@@ -236,6 +237,7 @@
       },
       "height": 20,
       "surface": 20,
+      "isSmall": false,
       "seats": [],
       "frames": {
         "view-0": {
@@ -333,6 +335,7 @@
       },
       "height": 29,
       "surface": null,
+      "isSmall": true,
       "seats": [],
       "frames": {
         "view-0": {
@@ -421,6 +424,7 @@
       },
       "height": 76,
       "surface": null,
+      "isSmall": false,
       "seats": [],
       "frames": {
         "view-0": {
@@ -513,6 +517,365 @@
           "24": "#7f4034",
           "25": "#a06256",
           "26": "#5b3633"
+        }
+      }
+    }
+  },
+  "fixtures": {
+    "window": {
+      "image": "window.png",
+      "kind": "window",
+      "width": 2,
+      "glass": {
+        "from": 0.35714285714285715,
+        "to": 1.6428571428571428,
+        "mullions": [
+          1
+        ],
+        "isRound": false
+      },
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 49,
+          "height": 80,
+          "anchorX": 52,
+          "anchorY": 86
+        },
+        "right": {
+          "x": 49,
+          "y": 0,
+          "width": 49,
+          "height": 80,
+          "anchorX": -3,
+          "anchorY": 86
+        }
+      },
+      "variants": {
+        "oak": {},
+        "cream": {
+          "2": "#b59e82",
+          "3": "#c9b69d",
+          "10": "#d4c4af",
+          "11": "#e8d8b4",
+          "12": "#cfba92",
+          "19": "#f6e9cb"
+        },
+        "sage": {
+          "2": "#757b62",
+          "3": "#898e73",
+          "10": "#a3a68a",
+          "11": "#99a680",
+          "12": "#808e6b",
+          "19": "#b9c49c"
+        },
+        "barn": {
+          "2": "#874940",
+          "3": "#9d5949",
+          "10": "#ad6d5d",
+          "11": "#b2634b",
+          "12": "#964f40",
+          "19": "#c67c64"
+        }
+      }
+    },
+    "wide-window": {
+      "image": "wide-window.png",
+      "kind": "window",
+      "width": 3,
+      "glass": {
+        "from": 0.35714285714285715,
+        "to": 2.642857142857143,
+        "mullions": [
+          1.119047619047619,
+          1.880952380952381
+        ],
+        "isRound": false
+      },
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 77,
+          "height": 94,
+          "anchorX": 80,
+          "anchorY": 86
+        },
+        "right": {
+          "x": 77,
+          "y": 0,
+          "width": 77,
+          "height": 94,
+          "anchorX": -3,
+          "anchorY": 86
+        }
+      },
+      "variants": {
+        "oak": {},
+        "cream": {
+          "2": "#c9b69d",
+          "3": "#b59e82",
+          "10": "#d4c4af",
+          "11": "#e8d8b4",
+          "12": "#cfba92",
+          "19": "#f6e9cb"
+        },
+        "sage": {
+          "2": "#898e73",
+          "3": "#757b62",
+          "10": "#a3a68a",
+          "11": "#99a680",
+          "12": "#808e6b",
+          "19": "#b9c49c"
+        },
+        "barn": {
+          "2": "#9d5949",
+          "3": "#874940",
+          "10": "#ad6d5d",
+          "11": "#b2634b",
+          "12": "#964f40",
+          "19": "#c67c64"
+        }
+      }
+    },
+    "round-window": {
+      "image": "round-window.png",
+      "kind": "window",
+      "width": 2,
+      "glass": {
+        "from": 0.32142857142857145,
+        "to": 1.6785714285714286,
+        "mullions": [
+          1
+        ],
+        "isRound": true
+      },
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 46,
+          "height": 52,
+          "anchorX": 51,
+          "anchorY": 77
+        },
+        "right": {
+          "x": 46,
+          "y": 0,
+          "width": 46,
+          "height": 52,
+          "anchorX": -5,
+          "anchorY": 77
+        }
+      },
+      "variants": {
+        "oak": {},
+        "cream": {
+          "2": "#b59e82",
+          "3": "#c9b69d",
+          "10": "#cfba92",
+          "11": "#e8d8b4"
+        },
+        "sage": {
+          "2": "#757b62",
+          "3": "#898e73",
+          "10": "#808e6b",
+          "11": "#99a680"
+        },
+        "barn": {
+          "2": "#874940",
+          "3": "#9d5949",
+          "10": "#964f40",
+          "11": "#b2634b"
+        }
+      }
+    },
+    "door": {
+      "image": "door.png",
+      "kind": "door",
+      "width": 2,
+      "glass": null,
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 60,
+          "height": 112,
+          "anchorX": 49,
+          "anchorY": 79
+        },
+        "right": {
+          "x": 60,
+          "y": 0,
+          "width": 60,
+          "height": 112,
+          "anchorX": 11,
+          "anchorY": 79
+        }
+      },
+      "variants": {
+        "barn": {},
+        "oak": {
+          "5": "#936d4d",
+          "6": "#583d32",
+          "7": "#a37c59",
+          "8": "#8c6648",
+          "9": "#7d5a40",
+          "19": "#8a6440",
+          "20": "#b98f5f",
+          "21": "#5b402f",
+          "22": "#9c744a",
+          "23": "#a57c50"
+        },
+        "sage": {
+          "5": "#7e8369",
+          "6": "#534238",
+          "7": "#91967a",
+          "8": "#777c62",
+          "9": "#696f57",
+          "19": "#717f5d",
+          "20": "#a3b088",
+          "21": "#554736",
+          "22": "#828f6b",
+          "23": "#8b9873"
+        },
+        "dusk": {
+          "5": "#6d7d7c",
+          "6": "#4f413d",
+          "7": "#818e8c",
+          "8": "#677676",
+          "9": "#5b6a6a",
+          "19": "#5f7874",
+          "20": "#8ea59f",
+          "21": "#50453c",
+          "22": "#6e8883",
+          "23": "#76908b"
+        }
+      }
+    },
+    "portrait": {
+      "image": "portrait.png",
+      "kind": "hanging",
+      "width": 1,
+      "glass": null,
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 21,
+          "height": 38,
+          "anchorX": 24,
+          "anchorY": 78
+        },
+        "right": {
+          "x": 21,
+          "y": 0,
+          "width": 21,
+          "height": 38,
+          "anchorX": -4,
+          "anchorY": 78
+        }
+      },
+      "variants": {
+        "oak": {},
+        "barn": {
+          "2": "#ad6d5d",
+          "3": "#925145",
+          "12": "#c67c64",
+          "17": "#a45946"
+        },
+        "sage": {
+          "2": "#a3a68a",
+          "3": "#80856b",
+          "12": "#b9c49c",
+          "17": "#8d9a76"
+        }
+      }
+    },
+    "landscape": {
+      "image": "landscape.png",
+      "kind": "hanging",
+      "width": 2,
+      "glass": null,
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 49,
+          "anchorX": 48,
+          "anchorY": 76
+        },
+        "right": {
+          "x": 40,
+          "y": 0,
+          "width": 40,
+          "height": 49,
+          "anchorX": -8,
+          "anchorY": 76
+        }
+      },
+      "variants": {
+        "oak": {},
+        "barn": {
+          "2": "#ad6d5d",
+          "3": "#925145",
+          "13": "#c67c64",
+          "23": "#a45946"
+        },
+        "sage": {
+          "2": "#a3a68a",
+          "3": "#80856b",
+          "13": "#b9c49c",
+          "23": "#8d9a76"
+        }
+      }
+    },
+    "wreath": {
+      "image": "wreath.png",
+      "kind": "hanging",
+      "width": 1,
+      "glass": null,
+      "frames": {
+        "left": {
+          "x": 0,
+          "y": 0,
+          "width": 26,
+          "height": 34,
+          "anchorX": 27,
+          "anchorY": 75
+        },
+        "right": {
+          "x": 26,
+          "y": 0,
+          "width": 26,
+          "height": 34,
+          "anchorX": -1,
+          "anchorY": 75
+        }
+      },
+      "variants": {
+        "orange": {},
+        "olive": {
+          "2": "#58553b",
+          "3": "#a9a160",
+          "4": "#8a8a4e",
+          "5": "#5f6642",
+          "11": "#5b5e3a",
+          "12": "#c0bd68",
+          "13": "#9aa152",
+          "16": "#647443"
+        },
+        "russet": {
+          "2": "#6c3733",
+          "3": "#bd7856",
+          "4": "#a85942",
+          "5": "#7d3a36",
+          "11": "#743930",
+          "12": "#d98a5c",
+          "13": "#bf6343",
+          "16": "#8a3c33"
         }
       }
     }
