@@ -25,9 +25,9 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 ### Phase 0: Foundation
 
 - [x] Monorepo with the packages above, type checking, linting and tests
-- [ ] CI
+- [x] CI
 - [x] Local Postgres and migrations
-- [ ] A hello-world deployed to the homelab server over HTTPS
+- [x] A hello-world deployed to the homelab server over HTTPS
 
 **Done when:** a push deploys the web client and the server.
 
