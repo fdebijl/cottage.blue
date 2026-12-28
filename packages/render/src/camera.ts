@@ -10,6 +10,12 @@ export interface Rect extends Size {
   y: number;
 }
 
+/** Parts of the screen that something else covers, such as a panel */
+export interface Insets {
+  right: number;
+  bottom: number;
+}
+
 /** `auto` shows the whole room, unless that makes it too small to use on this screen */
 export type CameraMode = 'auto' | 'room' | 'follow';
 
@@ -45,7 +51,8 @@ export const chooseView = (viewport: Size, room: Size, pixelRatio: number, mode:
   const isTooSmall = fitted / pixelRatio < SMALLEST_READABLE;
 
   if (mode === 'room' || (mode === 'auto' && !isTooSmall)) {
-    return { scale: fitted, isFollowing: false };
+    // Nothing is smaller than one screen pixel, so a narrow window may still cut off a part of the room
+    return { scale: fitted, isFollowing: room.width * fitted > viewport.width || room.height * fitted > viewport.height };
   }
 
   return { scale: Math.max(fitted + 1, Math.ceil(COMFORTABLE * pixelRatio)), isFollowing: true };
@@ -79,11 +86,12 @@ export class Camera {
   /** Where the view trails behind the target, in native pixels */
   #lag: ScreenPoint = { x: 0, y: 0 };
   #target: ScreenPoint | null = null;
-  /** Set while the player looks around by dragging */
+  /** Set while the player looks around by dragging, or while there is nothing to follow any more */
   #lookingAt: ScreenPoint | null = null;
 
-  resize(viewport: Size, pixelRatio: number): void {
-    this.#viewport = viewport;
+  /** Takes sizes in screen pixels, and keeps the room out of the insets */
+  resize({ width, height }: Size, pixelRatio: number, { right, bottom }: Insets = { right: 0, bottom: 0 }): void {
+    this.#viewport = { width: Math.max(1, width - right), height: Math.max(1, height - bottom) };
     this.#pixelRatio = pixelRatio;
     this.#apply();
   }
@@ -104,13 +112,20 @@ export class Camera {
     this.#apply();
   }
 
-  /** Follows a point in native pixels, which should not be rounded. Returns whether the view changed. */
+  /**
+   * Follows a point in native pixels, which should not be rounded. Without one, the view stays where it is, and glides
+   * back once there is a point to follow again. Returns whether the view changed.
+   */
   update(target: ScreenPoint | null, seconds: number): boolean {
     const previous = this.#target;
     const hasMoved = target?.x !== previous?.x || target?.y !== previous?.y;
 
-    if (hasMoved && target && previous) {
-      const from = this.#lookingAt ?? { x: previous.x + this.#lag.x, y: previous.y + this.#lag.y };
+    if (!target && previous) {
+      this.#lookingAt ??= this.#middle();
+    }
+
+    if (hasMoved && target && (previous || this.#lookingAt)) {
+      const from = this.#lookingAt ?? { x: previous!.x + this.#lag.x, y: previous!.y + this.#lag.y };
 
       this.#lag = { x: from.x - target.x, y: from.y - target.y };
       this.#lookingAt = null;
@@ -137,10 +152,23 @@ export class Camera {
       return;
     }
 
-    const middle = this.toNative({ x: this.#viewport.width / 2, y: this.#viewport.height / 2 });
+    const middle = this.#middle();
 
     this.#lookingAt = { x: middle.x - dx / this.scale, y: middle.y - dy / this.scale };
     this.#apply();
+  }
+
+  /** The native pixel in the middle of the view */
+  #middle(): ScreenPoint {
+    return this.toNative({ x: this.#viewport.width / 2, y: this.#viewport.height / 2 });
+  }
+
+  /** Moves to a native pixel if only a part of the room is visible, until the target moves again */
+  lookAt(point: ScreenPoint): void {
+    if (this.isFollowing) {
+      this.#lookingAt = point;
+      this.#apply();
+    }
   }
 
   toNative({ x, y }: ScreenPoint): ScreenPoint {

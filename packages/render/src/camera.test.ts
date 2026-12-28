@@ -154,4 +154,56 @@ describe('Camera', () => {
     camera.pan(50, 50);
     expect(camera.offset).toEqual(before);
   });
+
+  it('can still reach every corner if the window is narrower than the room', () => {
+    const camera = new Camera();
+
+    camera.setRoom(room);
+    camera.resize({ width: 700, height: 700 }, 1, { right: 343, bottom: 0 });
+    expect(camera.scale).toBe(1);
+
+    camera.pan(-1000, 0);
+    expect(camera.toNative({ x: 357, y: 0 }).x).toBeCloseTo(room.x + room.width + 12);
+    camera.pan(1000, 0);
+    expect(camera.toNative({ x: 0, y: 0 }).x).toBeCloseTo(room.x - 12);
+  });
+
+  it('brings a point into view that was scrolled away', () => {
+    const camera = onPhone();
+
+    camera.update({ x: -200, y: 0 }, 1);
+    camera.lookAt({ x: 60, y: 0 });
+
+    expect(camera.toNative({ x: 1170 / 2, y: 0 }).x).toBeCloseTo(60, 0);
+  });
+
+  it('keeps the room out of the space that a panel covers', () => {
+    const camera = new Camera();
+
+    camera.setRoom(room);
+    camera.resize({ width: 1920, height: 950 }, 1, { right: 360, bottom: 0 });
+
+    expect(camera.toNative({ x: (1920 - 360) / 2, y: 475 })).toEqual({ x: 0, y: 64 });
+  });
+
+  it('stays put without anything to follow, and glides back afterwards', () => {
+    const camera = onPhone();
+
+    camera.update({ x: 0, y: 0 }, 1);
+
+    const before = camera.offset;
+
+    camera.update(null, 1);
+    camera.update(null, 1);
+    expect(camera.offset).toEqual(before);
+
+    camera.pan(-60, 0);
+    camera.update(null, 1);
+    expect(camera.offset.x).toBe(before.x - 60);
+
+    camera.update({ x: 0, y: 0 }, 0.01);
+    expect(camera.offset.x).toBeLessThan(before.x - 40);
+    camera.update({ x: 0, y: 0 }, 10);
+    expect(camera.offset).toEqual(before);
+  });
 });
