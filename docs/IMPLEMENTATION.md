@@ -45,7 +45,7 @@ The phases are ordered by risk, and each ends in something that runs. Phases 4 a
 - [x] Palette swaps for furniture
 - [x] Animated avatar in 8 directions, played from its baked sheet
 - [x] A test of fading or outlining items hidden behind the moth
-- [ ] A check on a real phone: frame rate, room size, camera and tap targets
+- [x] A check on a real phone: frame rate, room size, camera and tap targets
 
 **Done when:** an 8 × 8 room with a multi-tile sofa in all four rotations, a window, and a moth that walks and sits sorts correctly and runs smoothly on a phone. This also decides whether ADR 001 is accepted.
 
