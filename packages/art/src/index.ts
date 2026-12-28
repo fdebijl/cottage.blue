@@ -18,4 +18,5 @@ export * from './png.ts';
 export { drawSwatch, FINISHES } from './room/finishes.ts';
 export * from './room/marker.ts';
 export * from './room/shell.ts';
+export { WALL_HEIGHT } from './room/walls.ts';
 export { type Frame, type Frames, type Sheet } from './sheet.ts';

@@ -1,102 +1,69 @@
-import type { RoomSize } from '@cottage/core';
+import { type FixtureKind, type Finishes, type RoomSize, type Wall } from '@cottage/core';
 
 import { hex, mix, ramp, TRANSPARENT, type Colour } from '../colour.ts';
+import type { WindowGlass } from '../fixtures/designs.ts';
 import { IsoCanvas } from '../iso-canvas.ts';
 import { HALF_TILE_HEIGHT, HALF_TILE_WIDTH } from '../iso.ts';
 import { clamp, hash, valueNoise } from '../noise.ts';
+import { floorPattern, wallPattern, type FloorPattern } from './finishes.ts';
+import { WALL_HEIGHT } from './walls.ts';
 
-/** The left wall is the plane `x = 0`, the right wall is `y = 0` */
-export type Wall = 'left' | 'right';
-
-export interface WindowOpening {
+/** Something on a wall that the timbers and the sunlight have to follow. It is drawn separately, on top of the shell. */
+export interface ShellFixture {
+  kind: FixtureKind;
   wall: Wall;
   /** Distance in tiles from the back corner */
   start: number;
   width: number;
+  glass: WindowGlass | null;
 }
 
 export interface RoomShell {
   size: RoomSize;
-  windows: readonly WindowOpening[];
+  finishes: Finishes;
+  fixtures: readonly ShellFixture[];
 }
-
-export const WALL_HEIGHT = 104;
 
 /** Thickness of the walls, in tiles */
 const THICKNESS = 0.22;
 /** Height of the stone foundation, in px */
 const FOUNDATION = 14;
-const WINDOW_BOTTOM = 42;
-const WINDOW_TOP = 84;
 
 const INK = hex('#4b3429');
 const SHADE = hex('#4b3040');
 const PLASTER_SHADE = hex('#8a6a70');
 const FLOOR_SHADE = hex('#5a3d3a');
+const EARTH = hex('#a5815c');
 const TIMBER = ramp('#a57c52', '#8f6743', '#7a5538');
-const BOARDS = ramp('#c99e6b', '#c09261', '#d1a874', '#b98a5c');
-const BOARD_GAP = hex('#6d4a35');
-const BOARD_DARK = hex('#7d5438');
-const BOARD_LIGHT = hex('#f3d9a2');
-const PANELS = ramp('#93a07a', '#8a9874', '#9aa682', '#8c9c7c');
-const PLASTER = ramp('#f6e9cb', '#eedfbd', '#e4d2ac', '#d8c298');
 const STONE = ramp('#b3a78f', '#a3967f', '#c2b69c', '#978b78');
 const HIGHLIGHT = hex('#fff3d6');
 const SUN = hex('#ffe9ad');
 
-/** Where each floorboard starts, in tiles. Uneven on purpose. */
-const boardEdges = (depth: number): number[] => {
-  const edges = [0];
+const drawFloor = (canvas: IsoCanvas, { width, depth }: RoomSize, pattern: FloorPattern): void =>
+  canvas.top(0, width, 0, depth, 0, (x, y) =>
+    (x < 0.2 || y < 0.2 ? mix(pattern(x, y), FLOOR_SHADE, 0.35) : pattern(x, y)));
 
-  while (edges.at(-1)! < depth) {
-    edges.push(edges.at(-1)! + 0.46 + hash(edges.length, 13) * 0.2);
-  }
+/** How far the sun reaches into the room, in tiles, and how far it moves sideways per tile */
+const SUN_START = 0.75;
+const SUN_LENGTH = 1.9;
+const SUN_SLANT = 0.45;
 
-  return edges;
-};
+/** Sunlight through a window, hatched so that the floor shows through */
+const drawSunPatch = (canvas: IsoCanvas, start: number, glass: WindowGlass, size: RoomSize): void => {
+  const { from, to, mullions, isRound } = glass;
+  const x0 = start + from + 0.25;
+  const width = to - from - 0.1;
+  const end = Math.min(size.depth, SUN_START + SUN_LENGTH);
 
-const drawFloor = (canvas: IsoCanvas, { width, depth }: RoomSize): void => {
-  const edges = boardEdges(depth);
-  const boardLength = 2.7;
+  canvas.top(x0, Math.min(size.width, x0 + width + SUN_LENGTH * SUN_SLANT), SUN_START, end, 0, (x, y, sx, sy) => {
+    const out = y - SUN_START;
+    const across = x - out * SUN_SLANT - x0;
+    const isBar = mullions.some((mullion) => Math.abs(across - ((mullion - from) / (to - from)) * width) < 0.05);
+    const isOutside = isRound
+      ? Math.hypot((across / width) * 2 - 1, (out / SUN_LENGTH) * 2 - 1) > 1
+      : across < 0 || across > width;
 
-  canvas.top(0, width, 0, depth, 0, (x, y) => {
-    const wobbled = y + (valueNoise(x * 2.3, y * 0.7, 3) - 0.5) * 0.05;
-    const row = Math.max(0, edges.findLastIndex((edge) => edge <= wobbled));
-    const shifted = x + hash(row, 4) * 2.4;
-    const board = Math.floor(shifted / boardLength);
-    const fromEnd = shifted % boardLength;
-    const fromEdge = wobbled - edges[row]!;
-
-    if (fromEdge < 0.055 || fromEnd < 0.045) {
-      return BOARD_GAP;
-    }
-
-    const isPegColumn = (fromEnd > 0.1 && fromEnd < 0.17)
-      || (fromEnd > boardLength - 0.14 && fromEnd < boardLength - 0.07);
-
-    if (isPegColumn && Math.abs(fromEdge - 0.27) < 0.06) {
-      return INK;
-    }
-
-    const grain = valueNoise(x * 1.8 + board * 9, y * 17, row + 2);
-    const base = BOARDS[Math.floor(hash(board, row, 7) * BOARDS.length)]!;
-    const streaked = grain > 0.7 ? mix(base, BOARD_DARK, 0.28) : grain < 0.25 ? mix(base, BOARD_LIGHT, 0.35) : base;
-
-    return x < 0.2 || y < 0.2 ? mix(streaked, FLOOR_SHADE, 0.35) : streaked;
-  });
-};
-
-/** Sunlight through a window, hatched so that the floorboards show through */
-const drawSunPatch = (canvas: IsoCanvas, { start, width }: WindowOpening, size: RoomSize): void => {
-  const x0 = start + width * 0.25;
-  const y0 = 0.75;
-  const paneWidth = width - 0.3;
-  const right = Math.min(size.width, x0 + paneWidth + 1);
-
-  canvas.top(x0, right, y0, Math.min(size.depth, y0 + 1.9), 0, (x, y, sx, sy) => {
-    const across = x - (y - y0) * 0.45 - x0;
-
-    if (across < 0 || across > paneWidth || Math.abs(across - paneWidth / 2) < 0.05) {
+    if (isBar || isOutside || (isRound && Math.abs(out - SUN_LENGTH / 2) < 0.06)) {
       return TRANSPARENT;
     }
 
@@ -106,28 +73,27 @@ const drawSunPatch = (canvas: IsoCanvas, { start, width }: WindowOpening, size: 
 
 type Span = readonly [start: number, end: number];
 
-/** Upright timbers: at both ends, beside every window, and in the middle of what would be a long bare stretch */
-const layOutPosts = (length: number, openings: readonly WindowOpening[]): Span[] => {
-  const posts: Span[] = [
-    [0, 0.16],
-    ...openings.flatMap(({ start, width }): Span[] => [
-      [start - 0.5, start - 0.28],
-      [start + width + 0.28, start + width + 0.5]
-    ]),
-    [length - 0.2, length]
-  ];
+/** Half the width of an upright timber, and the width of the ones at the ends of a wall, in tiles */
+const POST = 0.11;
+const FIRST_POST = 0.16;
+const LAST_POST = 0.2;
 
-  posts.sort(([a], [b]) => a - b);
+/** A stretch of bare wall gets a timber about every so many tiles */
+const BAY = 2;
 
-  const extra = posts.slice(1).flatMap(([end], index): Span[] => {
-    const start = posts[index]![1];
-    const isWindow = openings.some((opening) => opening.start > start && opening.start < end);
-    const middle = (start + end) / 2;
+/** Divides a wall into bays: one for every window and door, and an even number of tiles for whatever is left */
+export const layOutBays = (length: number, openings: readonly Pick<ShellFixture, 'start' | 'width'>[]): Span[] => {
+  const edges = [0, length, ...openings.flatMap(({ start, width }) => [start, start + width])];
+  const joints = [...new Set(edges)].toSorted((a, b) => a - b);
 
-    return end - start > 2.4 && !isWindow ? [[middle - 0.11, middle + 0.11]] : [];
+  return joints.slice(1).flatMap((end, index) => {
+    const start = joints[index]!;
+    const isOpening = openings.some((opening) => opening.start === start);
+    const count = isOpening ? 1 : Math.max(1, Math.round((end - start) / BAY));
+    const jointAt = (bay: number): number => start + Math.round(((end - start) * bay) / count);
+
+    return Array.from({ length: count }, (_, bay): Span => [jointAt(bay), jointAt(bay + 1)]);
   });
-
-  return [...posts, ...extra];
 };
 
 const timber = (along: number, z: number, isUpright: boolean, seed: number): Colour => {
@@ -138,16 +104,39 @@ const timber = (along: number, z: number, isUpright: boolean, seed: number): Col
   return TIMBER[grain > 0.66 ? 0 : grain > 0.36 ? 1 : 2]!;
 };
 
+/** How far a point is from a line between two others */
+const distanceToLine = (x: number, y: number, [x0, y0]: Span, [x1, y1]: Span): number => {
+  const share = ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2);
+
+  return Math.hypot(x - x0 - (x1 - x0) * clamp(share, 0, 1), y - y0 - (y1 - y0) * clamp(share, 0, 1));
+};
+
 type WallPaint = (along: number, z: number) => Colour;
 
-const createWallPaint = (wall: Wall, length: number, openings: readonly WindowOpening[]): WallPaint => {
+const createWallPaint = (wall: Wall, { size, finishes, fixtures }: RoomShell): WallPaint => {
   const isLeft = wall === 'left';
-  const side = isLeft ? 1 : 0;
-  const posts = layOutPosts(length, openings);
+  const seed = isLeft ? 1 : 0;
+  const length = isLeft ? size.depth : size.width;
+  const upper = wallPattern('wall', finishes[`${wall}Wall`]);
+  const lower = wallPattern('panels', finishes[`${wall}Panels`]);
   const shade = (colour: Colour): Colour => (isLeft ? mix(colour, SHADE, 0.2) : colour);
+
+  const mounted = fixtures.filter((fixture) => fixture.wall === wall);
+  const bays = layOutBays(length, mounted.filter(({ kind }) => kind !== 'hanging'));
+  const posts: Span[] = [
+    [0, FIRST_POST],
+    ...bays.slice(1).map(([start]): Span => [start - POST, start + POST]),
+    [length - LAST_POST, length]
+  ];
+
+  // The left wall ends in a diagonal brace, if its last bay is wide enough and has nothing else in it
+  const [braceStart, braceEnd] = bays.at(-1)!;
+  const hasBrace = isLeft && braceEnd - braceStart >= BAY && !mounted.some(({ start, width }) => start + width > braceStart);
+  const brace: [Span, Span] = [[(braceStart + POST) * HALF_TILE_WIDTH, 96], [(braceEnd - LAST_POST) * HALF_TILE_WIDTH, 37]];
 
   return (along, z) => {
     const px = along * HALF_TILE_WIDTH;
+    const fromLeft = isLeft ? length * HALF_TILE_WIDTH - px : px;
 
     if (z > 93) {
       return z < 94.2 ? INK : shade(timber(along, z, false, 3));
@@ -162,7 +151,7 @@ const createWallPaint = (wall: Wall, length: number, openings: readonly WindowOp
       }
     }
 
-    const rail = z + (valueNoise(px / 7, (side + 1) * 3.1, 9) - 0.5) * 0.9;
+    const rail = z + (valueNoise(px / 7, (seed + 1) * 3.1, 9) - 0.5) * 0.9;
 
     if (rail > 30 && rail < 37) {
       return rail < 31.1 || rail > 36 ? INK : shade(timber(along, z, false, 5));
@@ -173,82 +162,23 @@ const createWallPaint = (wall: Wall, length: number, openings: readonly WindowOp
     }
 
     if (rail <= 30) {
-      const panel = Math.floor(px / 7);
-      const fromEdge = px - panel * 7;
-
-      if (fromEdge < 1) {
-        return hex('#5d6a50');
-      }
-
-      const base = PANELS[Math.floor(hash(panel, side, 4) * PANELS.length)]!;
-      const face = valueNoise(px, z / 9, 6) > 0.7 ? hex('#808e6b') : base;
-
-      return mix(fromEdge < 2.2 ? hex('#adb891') : face, SHADE, isLeft ? 0.18 : 0);
+      return shade(lower(fromLeft, z, seed));
     }
 
-    const blotch = valueNoise(px / 17, z / 10, side + 20) * 0.65 + valueNoise(px / 5, z / 4, side + 30) * 0.35;
-    const isSpeck = hash(Math.floor(px), Math.floor(z), 5) > 0.992;
+    if (hasBrace && along > braceStart) {
+      const fromBrace = distanceToLine(px, z, ...brace);
+
+      if (fromBrace < 4) {
+        return fromBrace < 3 ? shade(timber(along, z, false, 8)) : INK;
+      }
+    }
+
     const isNearTimber = z > 89 || posts.some(([, end]) => along > end && along < end + 0.11);
-    const plaster = PLASTER[blotch > 0.62 ? 0 : blotch > 0.4 ? 1 : blotch > 0.27 ? 2 : 3]!;
-    const colour = isSpeck ? hex('#c9b086') : isNearTimber ? mix(plaster, hex('#a5815c'), 0.35) : plaster;
+    const finish = upper(fromLeft, z, seed);
+    const colour = isNearTimber ? mix(finish, EARTH, 0.35) : finish;
 
     return isLeft ? mix(colour, PLASTER_SHADE, 0.2) : colour;
   };
-};
-
-/** A window with leaded, diamond-shaped panes */
-const drawWindow = (canvas: IsoCanvas, { wall, start, width }: WindowOpening): void => {
-  const isLeft = wall === 'left';
-  const end = start + width;
-  const middle = (start + end) / 2;
-  const shade = (colour: Colour): Colour => (isLeft ? mix(colour, SHADE, 0.2) : colour);
-
-  const face = (from: number, to: number, z0: number, z1: number, paint: WallPaint): void =>
-    (isLeft ? canvas.rightFace(0, from, to, z0, z1, paint) : canvas.leftFace(0, from, to, z0, z1, paint));
-
-  face(start - 0.16, end + 0.16, WINDOW_BOTTOM - 5, WINDOW_TOP + 5, (along, z) => {
-    const fromSide = Math.min(along - start + 0.16, end + 0.16 - along) * HALF_TILE_WIDTH;
-    const isEdge = fromSide < 1 || Math.min(z - WINDOW_BOTTOM + 5, WINDOW_TOP + 5 - z) < 1;
-
-    return isEdge ? INK : shade(hex(valueNoise(along * 9, z / 3, 4) > 0.6 ? '#b98f5f' : '#a57c50'));
-  });
-
-  face(start, end, WINDOW_BOTTOM, WINDOW_TOP, (along, z) => {
-    const x = (along - start) * HALF_TILE_WIDTH;
-    const y = z - WINDOW_BOTTOM;
-    const fromMullion = Math.abs(along - middle);
-
-    if (x < 1 || y < 1 || y > 41 || x > width * HALF_TILE_WIDTH - 1) {
-      return INK;
-    }
-
-    if (fromMullion < 0.055) {
-      return fromMullion > 0.035 ? INK : shade(hex('#b98f5f'));
-    }
-
-    const pane = 9;
-    const up = x * 1.25 + y;
-    const down = x * 1.25 - y;
-    const isLead = (value: number): boolean => ((value % pane) + pane) % pane < 1.1;
-
-    if (isLead(up) || isLead(down)) {
-      return shade(hex('#5d5348'));
-    }
-
-    const glint = hash(Math.floor(up / pane), Math.floor(down / pane + 20), (isLeft ? 1 : 0) + 2);
-
-    if (y < 12 + Math.sin(x / 7) * 3) {
-      return shade(hex(glint > 0.5 ? '#a9b27a' : '#97a36c'));
-    }
-
-    return shade(hex(glint > 0.8 ? '#f8edc6' : glint > 0.4 ? '#d9dfc0' : '#c5d3bd'));
-  });
-
-  face(start - 0.26, end + 0.26, WINDOW_BOTTOM - 10, WINDOW_BOTTOM - 5, (along, z) => {
-    const isEdge = z < WINDOW_BOTTOM - 9 || z > WINDOW_BOTTOM - 6 || along < start - 0.23 || along > end + 0.23;
-
-    return isEdge ? INK : shade(hex('#c49b69'));
-  });
 };
 
 const stones = (shade: number) => (along: number, z: number): Colour => {
@@ -267,7 +197,8 @@ const stones = (shade: number) => (along: number, z: number): Colour => {
 };
 
 /** Draws the floor, both back walls and the foundation. Everything else in the room goes on top of it. */
-export const drawShell = ({ size, windows }: RoomShell): IsoCanvas => {
+export const drawShell = (shell: RoomShell): IsoCanvas => {
+  const { size, finishes, fixtures } = shell;
   const { width, depth } = size;
   const margin = 2;
 
@@ -280,7 +211,6 @@ export const drawShell = ({ size, windows }: RoomShell): IsoCanvas => {
     }
   );
 
-  const openings = (wall: Wall): WindowOpening[] => windows.filter((opening) => opening.wall === wall);
   const topBeam = (x: number, y: number): Colour => {
     const [along, across] = x < 0 ? [y, x] : [x, y];
 
@@ -291,10 +221,17 @@ export const drawShell = ({ size, windows }: RoomShell): IsoCanvas => {
 
   canvas.rightFace(width, -THICKNESS, depth, -FOUNDATION, 0, stones(0.3));
   canvas.leftFace(depth, -THICKNESS, width, -FOUNDATION, 0, stones(0.08));
-  drawFloor(canvas, size);
-  openings('right').forEach((opening) => drawSunPatch(canvas, opening, size));
-  canvas.rightFace(0, 0, depth, 0, WALL_HEIGHT, createWallPaint('left', depth, openings('left')));
-  canvas.leftFace(0, 0, width, 0, WALL_HEIGHT, createWallPaint('right', width, openings('right')));
+  drawFloor(canvas, size, floorPattern(finishes.floor));
+
+  for (const { wall, start, glass } of fixtures) {
+    // The sun is at the upper left, behind the right wall
+    if (glass && wall === 'right') {
+      drawSunPatch(canvas, start, glass, size);
+    }
+  }
+
+  canvas.rightFace(0, 0, depth, 0, WALL_HEIGHT, createWallPaint('left', shell));
+  canvas.leftFace(0, 0, width, 0, WALL_HEIGHT, createWallPaint('right', shell));
   canvas.top(-THICKNESS, 0, -THICKNESS, depth, WALL_HEIGHT, topBeam);
   canvas.top(-THICKNESS, width, -THICKNESS, 0, WALL_HEIGHT, topBeam);
   canvas.leftFace(depth, -THICKNESS, 0, -FOUNDATION, WALL_HEIGHT, beamEnd('#94704a', '#86623f', '#8b7f6c'));
@@ -326,8 +263,6 @@ export const drawShell = ({ size, windows }: RoomShell): IsoCanvas => {
   ] as const) {
     canvas.edge(from, to, INK);
   }
-
-  windows.forEach((opening) => drawWindow(canvas, opening));
 
   return canvas;
 };

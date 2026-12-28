@@ -74,35 +74,23 @@ describe('drawReveal', () => {
   const hidden = { ...sprite(SQUARE), palette: [0, RED] };
   const cover = sprite(['##', '##', '##', '##'], 2, 0);
 
-  const draw = (mode: 'fade' | 'outline'): boolean[] => {
+  const draw = (untouched: PlacedSprite[] = []): boolean[] => {
     const output = { width: 4, data: new Uint32Array(16).fill(1) };
 
-    drawReveal(hidden, [cover], [hidden], mode, output);
+    drawReveal(hidden, [cover], output, untouched);
 
     return [...output.data].map(Boolean);
   };
 
   it('fades in every hidden pixel, and nothing else', () => {
-    expect(draw('fade')).toEqual([0, 1, 2, 3].flatMap(() => [false, false, true, true]));
+    expect(draw()).toEqual([0, 1, 2, 3].flatMap(() => [false, false, true, true]));
   });
 
   it('leaves other moths in front alone', () => {
-    const output = { width: 4, data: new Uint32Array(16) };
-
-    drawReveal(hidden, [cover], [hidden], 'fade', output, [sprite(['#', '#'], 3, 0)]);
-
-    expect([...output.data.subarray(0, 12)].map(Boolean)).toEqual([
+    expect(draw([sprite(['#', '#'], 3, 0)])).toEqual([
       false, false, true, false,
       false, false, true, false,
-      false, false, true, true
-    ]);
-  });
-
-  it('traces only the outer pixels that are hidden', () => {
-    expect(draw('outline')).toEqual([
       false, false, true, true,
-      false, false, false, true,
-      false, false, false, true,
       false, false, true, true
     ]);
   });

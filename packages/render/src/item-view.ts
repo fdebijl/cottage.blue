@@ -1,15 +1,15 @@
-import { furnitureFrame, hex, project, seatShadowFrame, type Box, type FurnitureAsset } from '@cottage/art';
-import { rotateFootprint } from '@cottage/core';
-import { Container, Sprite, Texture } from 'pixi.js';
+import { furnitureFrame, project, seatShadowFrame, type Box, type FurnitureAsset } from '@cottage/art';
+import { rotateFootprint, type FloorItem } from '@cottage/core';
+import { Container, Sprite } from 'pixi.js';
 
-import { isOnOutline, placeSprite, type PlacedSprite } from './placed-sprite.ts';
-import type { SceneItem } from './scene-item.ts';
-import { createSource, toBytes, type SheetTexture } from './textures.ts';
+import { createHighlight } from './highlight.ts';
+import { placeSprite, type PlacedSprite } from './placed-sprite.ts';
+import type { SheetTexture } from './textures.ts';
 
-const HIGHLIGHT = hex('#fff3d6');
+/** A piece of furniture */
 
 export class ItemView {
-  readonly item: SceneItem;
+  readonly item: FloorItem;
   readonly asset: FurnitureAsset;
   readonly texture: SheetTexture;
   /** Holds the piece, the shadows on its seats, whatever is on it, and the parts in front of a sitter, in that order */
@@ -24,9 +24,9 @@ export class ItemView {
   readonly #front: Sprite | null;
   /** By seat. Leaves out seats without a visible shadow. */
   readonly #seatShadows = new Map<number, Sprite>();
-  #outline: Sprite | null = null;
+  #highlight: Sprite | null = null;
 
-  constructor(item: SceneItem, asset: FurnitureAsset, texture: SheetTexture) {
+  constructor(item: FloorItem, asset: FurnitureAsset, texture: SheetTexture) {
     const { width, depth } = rotateFootprint(asset.footprint, item.rotation);
     const frontName = furnitureFrame(item.rotation, 'front');
 
@@ -73,7 +73,7 @@ export class ItemView {
     this.front = this.#front && put(this.#front, furnitureFrame(rotation, 'front'));
     put(this.shadow, furnitureFrame(rotation, 'shadow'));
     this.#seatShadows.forEach((sprite, seat) => put(sprite, seatShadowFrame(rotation, seat)));
-    this.#outline?.position.set(this.view.x, this.view.y);
+    this.#highlight?.position.set(this.view.x, this.view.y);
   }
 
   /** Shows the shadows of whoever sits here, and the parts in front of them. Takes the indices of the seats in use. */
@@ -92,25 +92,20 @@ export class ItemView {
   }
 
   set isHighlighted(value: boolean) {
-    if (value === this.isHighlighted) {
+    if (value === (this.#highlight !== null)) {
       return;
     }
 
-    if (this.#outline) {
-      this.#outline.destroy({ texture: true, textureSource: true });
-      this.#outline = null;
+    if (this.#highlight) {
+      this.#highlight.destroy({ texture: true, textureSource: true });
+      this.#highlight = null;
 
       return;
     }
 
-    this.#outline = new Sprite(this.#drawOutline(this.view));
-    this.#outline.position.set(this.view.x, this.view.y);
+    this.#highlight = createHighlight(this.view);
     // Below whatever stands or sits on it, because nothing may cover the face of a moth
-    this.container.addChildAt(this.#outline, this.container.getChildIndex(this.#view) + 1);
-  }
-
-  get isHighlighted(): boolean {
-    return this.#outline !== null;
+    this.container.addChildAt(this.#highlight, this.container.getChildIndex(this.#view) + 1);
   }
 
   destroy(): void {
@@ -119,13 +114,5 @@ export class ItemView {
     // Whoever sits here lives on
     this.hosted.removeChildren();
     this.container.destroy({ children: true });
-  }
-
-  #drawOutline(view: PlacedSprite): Texture {
-    const { width, height } = view.frame;
-    const colours = Array.from({ length: width * height }, (_, index) =>
-      (isOnOutline(view, view.x + (index % width), view.y + Math.floor(index / width)) ? HIGHLIGHT : 0));
-
-    return new Texture({ source: createSource(width, height, toBytes(colours)) });
   }
 }

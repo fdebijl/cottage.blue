@@ -39,9 +39,10 @@ const WALK_FRAMES_PER_TILE = 5;
 const BLINK_SECONDS = 0.13;
 const HOP_SECONDS = 0.2;
 const HOP_HEIGHT = 9;
+const FADED = 0.35;
 const INTERACTION = { frames: [0, 1, 2, 2, 1, 0], secondsPerFrame: 0.09 };
 
-/** The largest a moth can be, which is also the largest area it can hide */
+/** The largest a moth can be */
 const OVERLAY = { width: MOTH_ANCHOR.x * 2 + 2, height: MOTH_ANCHOR.y + 12 };
 
 /** Extra pixels to draw over a moth. Uploaded again on every change, so it is only as large as a moth. */
@@ -75,8 +76,6 @@ export class MothView {
   readonly id: string;
   readonly container = new Container();
   readonly shadow: Sprite;
-  /** Shows what this moth hides */
-  readonly reveal = new Overlay();
   /** Shows this moth when something else hides it */
   readonly silhouette = new Overlay();
   texture: SheetTexture;
@@ -99,7 +98,7 @@ export class MothView {
     this.#clock = [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 4;
     this.shadow = new Sprite(texture.frame(MOTH_SHADOW_FRAME));
     this.#sprite = new Sprite();
-    this.container.addChild(this.#sprite, this.reveal.sprite);
+    this.container.addChild(this.#sprite);
     this.#update();
   }
 
@@ -132,6 +131,12 @@ export class MothView {
     this.shadow.texture = texture.frame(MOTH_SHADOW_FRAME);
     this.#update();
     previous.destroy();
+  }
+
+  /** Lets everything behind it shine through */
+  set isFaded(value: boolean) {
+    this.container.alpha = value ? FADED : 1;
+    this.shadow.alpha = value ? FADED : 1;
   }
 
   /** Reaches out once. Ignored while it sits or walks. */
@@ -173,7 +178,6 @@ export class MothView {
   }
 
   destroy(): void {
-    this.reveal.destroy();
     this.silhouette.destroy();
     this.shadow.destroy();
     this.container.destroy({ children: true });

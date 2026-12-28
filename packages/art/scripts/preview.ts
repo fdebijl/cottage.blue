@@ -1,16 +1,21 @@
-import { ROTATIONS, rotateFootprint } from '@cottage/core';
+import { isOnWall, ROTATIONS, rotateFootprint, STARTER_ROOM, SURFACES, WALLS, type Finishes, type Room, type SurfaceKind } from '@cottage/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 import { alphaOf, hex, mix, withAlpha } from '../src/colour.ts';
 import { DIRECTIONS } from '../src/direction.ts';
+import { FIXTURES, type FixtureDesign } from '../src/fixtures/designs.ts';
+import { WallCanvas } from '../src/fixtures/wall-canvas.ts';
 import { FURNITURE, type FurnitureDesign } from '../src/furniture/designs.ts';
 import { drawSolid } from '../src/furniture/solid.ts';
-import { HALF_TILE_HEIGHT, HALF_TILE_WIDTH, type ScreenPoint } from '../src/iso.ts';
+import { HALF_TILE_HEIGHT, HALF_TILE_WIDTH, project, type ScreenPoint } from '../src/iso.ts';
 import { MOTH_BODIES, type MothBodyName } from '../src/moth/bodies.ts';
 import { drawMoth, drawMothShadow, MOTH_ANCHOR, MOTH_HEIGHT, MOTH_WIDTH } from '../src/moth/draw.ts';
 import { MOTH_POSES } from '../src/moth/poses.ts';
 import { PixelBuffer } from '../src/pixel-buffer.ts';
 import { encodePng } from '../src/png.ts';
+import { drawSwatch, FINISHES } from '../src/room/finishes.ts';
+import { drawShell } from '../src/room/shell.ts';
+import { WALL_HEIGHT } from '../src/room/walls.ts';
 import { packSheet } from '../src/sheet.ts';
 
 const SCALE = 3;
@@ -111,4 +116,107 @@ for (const [name, design] of Object.entries<FurnitureDesign>(FURNITURE)) {
   }));
 
   await save(`furniture-${name}`, rows, cellWidth, cellHeight);
+}
+
+const PLASTER = hex('#eedfbd');
+
+for (const [name, design] of Object.entries<FixtureDesign>(FIXTURES)) {
+  const cellWidth = (design.width + 1) * HALF_TILE_WIDTH + 24;
+
+  const rows = Object.values(design.variants).map((tones) => WALLS.map((wall): Cell => (grid, corner) => {
+    const canvas = new WallCanvas(wall, design.width);
+    const at = {
+      x: corner.x + (wall === 'left' ? cellWidth - 12 : 12),
+      y: corner.y + WALL_HEIGHT + 4
+    };
+
+    canvas.face(0, design.width * HALF_TILE_WIDTH, 0, WALL_HEIGHT - 10, () => PLASTER);
+    design.draw(canvas, tones);
+    place(grid, canvas.image, canvas.image.origin, at);
+  }));
+
+  await save(`fixture-${name}`, rows, cellWidth, WALL_HEIGHT + (design.width + 1) * HALF_TILE_HEIGHT + 12);
+}
+
+/** Every finish of one kind, one row per type */
+for (const kind of Object.keys(FINISHES) as SurfaceKind[]) {
+  const types = Object.entries<{ variants: object }>(FINISHES[kind]);
+  const columns = Math.max(...types.map(([, { variants }]) => Object.keys(variants).length));
+
+  const rows = types.map(([type, { variants }]) => Array.from({ length: columns }, (_, index): Cell => (grid, corner) => {
+    const variant = Object.keys(variants)[index];
+
+    if (variant) {
+      grid.blit(drawSwatch(kind, { type, variant }, 84, kind === 'panels' ? 25 : 42), corner.x + 4, corner.y + 4);
+    }
+  }));
+
+  await save(`finish-${kind}`, rows, 92, 50);
+}
+
+/** Draws a room with its fixtures and furniture, but without moths. Whatever stands on a table is left out. */
+const drawRoom = ({ size, finishes, items }: Room): Cell => (grid, corner) => {
+  const fixtures = items.filter(isOnWall).map(({ type, wall, start }) => {
+    const { kind, width, glass = null } = (FIXTURES as Record<string, FixtureDesign>)[type]!;
+
+    return { kind, wall, start, width, glass };
+  });
+  const shell = drawShell({ size, finishes, fixtures });
+  const origin = { x: corner.x + 8 + shell.origin.x, y: corner.y + 8 + shell.origin.y };
+
+  const at = (x: number, y: number): ScreenPoint => {
+    const point = project(x, y);
+
+    return { x: origin.x + point.x, y: origin.y + point.y };
+  };
+
+  place(grid, shell, shell.origin, origin);
+
+  for (const item of items) {
+    if (isOnWall(item)) {
+      const design = (FIXTURES as Record<string, FixtureDesign>)[item.type]!;
+      const canvas = new WallCanvas(item.wall, design.width);
+
+      design.draw(canvas, design.variants[item.variant]!);
+      place(grid, canvas.image, canvas.image.origin, item.wall === 'left' ? at(0, item.start) : at(item.start, 0));
+    } else if (item.on === undefined) {
+      const design = (FURNITURE as Record<string, FurnitureDesign>)[item.type]!;
+      const { image, shadow } = drawSolid({ ...design, blocks: design.blocks(design.variants[item.variant]!) }, item.rotation);
+
+      place(grid, shadow, shadow.origin, at(item.x, item.y));
+      place(grid, image, image.origin, at(item.x, item.y));
+    }
+  }
+};
+
+const paintedWith = (finishes: Partial<Finishes>, items: Room['items'] = STARTER_ROOM.items): Room =>
+  ({ ...STARTER_ROOM, finishes: { ...STARTER_ROOM.finishes, ...finishes }, items });
+
+/** The same finish on both walls */
+const both = (surface: 'Wall' | 'Panels', type: string, variant: string): Partial<Finishes> =>
+  Object.fromEntries((Object.keys(SURFACES)).filter((name) => name.endsWith(surface)).map((name) => [name, { type, variant }]));
+
+const ROOMS: Readonly<Record<string, Room>> = {
+  starter: STARTER_ROOM,
+  meadow: paintedWith({ ...both('Wall', 'wallpaper', 'meadow'), ...both('Panels', 'wainscot', 'cream'), floor: { type: 'tiles', variant: 'terracotta' } }, [
+    { id: 'a', type: 'wide-window', variant: 'cream', wall: 'left', start: 0 },
+    { id: 'b', type: 'landscape', variant: 'oak', wall: 'left', start: 4 },
+    { id: 'c', type: 'door', variant: 'sage', wall: 'right', start: 0 },
+    { id: 'd', type: 'round-window', variant: 'cream', wall: 'right', start: 4 },
+    { id: 'e', type: 'wreath', variant: 'orange', wall: 'right', start: 7 }
+  ]),
+  dusk: paintedWith({ ...both('Wall', 'plaster', 'dusk'), ...both('Panels', 'panelling', 'oak'), floor: { type: 'floorboards', variant: 'walnut' } }, [
+    { id: 'a', type: 'door', variant: 'dusk', wall: 'left', start: 3 },
+    { id: 'b', type: 'portrait', variant: 'barn', wall: 'left', start: 1 },
+    { id: 'c', type: 'window', variant: 'sage', wall: 'right', start: 1 },
+    { id: 'd', type: 'window', variant: 'sage', wall: 'right', start: 3 }
+  ]),
+  russet: paintedWith({ ...both('Wall', 'plaster', 'russet'), ...both('Panels', 'wainscot', 'dusk'), floor: { type: 'chequer', variant: 'sage' } }, [
+    { id: 'a', type: 'wide-window', variant: 'oak', wall: 'right', start: 1 },
+    { id: 'b', type: 'door', variant: 'oak', wall: 'right', start: 6 }
+  ])
+};
+
+for (const [name, room] of Object.entries(ROOMS)) {
+  await save(`room-${name}`, [[drawRoom(room)]], 480, 372);
 }

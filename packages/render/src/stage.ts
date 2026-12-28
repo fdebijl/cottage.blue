@@ -1,35 +1,21 @@
 // Lets Pixi run under a Content-Security-Policy without 'unsafe-eval'
 import 'pixi.js/unsafe-eval';
 
-import {
-  drawTileMarker,
-  paintOrder,
-  project,
-  unproject,
-  type MothLook,
-  type RoomShell,
-  type ScreenPoint
-} from '@cottage/art';
-import { isInRoom, tileAt, type RoomSize, type Tile } from '@cottage/core';
-import { autoDetectRenderer, Container, Sprite, Texture, type Renderer } from 'pixi.js';
+import { unproject, type MothLook, type ScreenPoint } from '@cottage/art';
+import { isInRoom, tileAt, type Catalogue, type Room, type Tile } from '@cottage/core';
+import { autoDetectRenderer, Container, type Renderer } from 'pixi.js';
 
-import type { FlatImage } from './bake.worker.ts';
+import { AssetLibrary, type AssetSource } from './asset-library.ts';
 import { Baker } from './baker.ts';
-import { Camera, toScreenPixels, type CameraMode } from './camera.ts';
+import { Camera, toScreenPixels, type CameraMode, type Insets } from './camera.ts';
 import { FrameStats, type FrameSummary } from './frame-stats.ts';
-import { FurnitureLibrary, type FurnitureSource } from './furniture-library.ts';
-import { ItemView } from './item-view.ts';
-import { MothView, type MothState, type PlacedMothState } from './moth-view.ts';
-import { findTopmost, type PlacedSprite } from './placed-sprite.ts';
+import { MothView, type MothState } from './moth-view.ts';
+import { Pictures } from './pictures.ts';
+import { findTopmost } from './placed-sprite.ts';
 import { listenToPointer } from './pointer.ts';
-import { drawReveal, HIDDEN_ENOUGH, hiddenShare, type HiddenSprite, type RevealMode } from './reveal.ts';
-import { seatsOf, type SceneItem } from './scene-item.ts';
-import { createSource, SheetTexture, toBytes } from './textures.ts';
-
-export interface Scene {
-  shell: RoomShell;
-  items: readonly SceneItem[];
-}
+import { drawReveal, HIDDEN_ENOUGH, hiddenShare } from './reveal.ts';
+import { RoomView, type Selection } from './room-view.ts';
+import { SheetTexture } from './textures.ts';
 
 /** What is at a point on the screen */
 export interface Hit {
@@ -41,26 +27,18 @@ export interface Hit {
   point: ScreenPoint;
 }
 
-export interface RevealSettings {
-  /** For the player's own moth, when furniture hides it */
-  moth: RevealMode;
-  /** For furniture that the player's moth hides. This draws over the moth, so it is only meant for decorating. */
-  furniture: RevealMode;
-}
-
 export interface StageEvents {
   /** Runs before every frame, with the time since the last one */
   onFrame: (seconds: number) => void;
   onTap: (hit: Hit) => void;
   /** The mouse moved to another place, or left the room. Never happens on a touch screen. */
   onHover: (hit: Hit | null) => void;
-}
-
-/** Something visible in the room, listed from back to front */
-interface Drawn {
-  sprites: PlacedSprite[];
-  item: ItemView | null;
-  moth: MothView | null;
+  /** Gets what is at the start of the drag. Return true to follow it. Otherwise, it moves the camera. */
+  onDragStart: (hit: Hit, isMouse: boolean) => boolean;
+  /** Gets the native pixel under the pointer. Also happens when the view scrolls underneath it. */
+  onDrag: (point: ScreenPoint) => void;
+  /** `isDropped` is false if the browser interrupted the drag */
+  onDragEnd: (isDropped: boolean) => void;
 }
 
 const GRASS = '#b1b169';
@@ -68,48 +46,39 @@ const GRASS = '#b1b169';
 /** A tab in the background gets no frames. Without a limit, everything would jump when it comes back. */
 const LONGEST_FRAME = 0.1;
 
-const toSprite = ({ width, height, origin, data }: FlatImage): Sprite => {
-  const sprite = new Sprite(new Texture({ source: createSource(width, height, toBytes(data)) }));
-
-  sprite.position.set(-origin.x, -origin.y);
-
-  return sprite;
-};
+/** Dragging something this close to the edge scrolls the view, at this speed per second. Both in CSS pixels. */
+const SCROLL_MARGIN = 44;
+const SCROLL_SPEED = 280;
 
 /** Draws a room with furniture and moths. It decides nothing about what they do. */
 export class Stage {
   readonly events: Partial<StageEvents> = {};
+  readonly catalogue: Catalogue;
+  readonly pictures: Pictures;
   readonly #renderer: Renderer;
   readonly #container: HTMLElement;
   readonly #canvas: HTMLCanvasElement;
   readonly #baker = new Baker();
-  readonly #library: FurnitureLibrary;
   readonly #camera = new Camera();
   readonly #stats = new FrameStats();
-
   readonly #root = new Container({ interactiveChildren: false });
-  readonly #floor = new Container();
-  readonly #shadows = new Container();
-  readonly #marker = toSprite(drawTileMarker());
-  readonly #things = new Container({ sortableChildren: true });
-  readonly #overlays = new Container();
+  readonly #room: RoomView;
 
-  readonly #items = new Map<string, ItemView>();
   readonly #moths = new Map<string, MothView>();
   /** What every moth should be doing, including those that are still being drawn or whose seat is not there yet */
   readonly #mothStates = new Map<string, MothState>();
-  #size: RoomSize = { width: 0, depth: 0 };
-  #drawn: Drawn[] = [];
-  #followed: string | null = null;
-  #reveal: RevealSettings = { moth: 'fade', furniture: 'off' };
-  #sceneRequest = 0;
   /** Counts what was asked of each moth, to recognise drawings that arrive too late */
   readonly #mothRequests = new Map<string, number>();
+  #followed: string | null = null;
+  #isDecorating = false;
+  /** Where something is being dragged, in CSS pixels */
+  #dragged: ScreenPoint | null = null;
+  #insets: Insets = { right: 0, bottom: 0 };
   #isDirty = true;
   #lastFrame = 0;
   #pixelRatio = 1;
 
-  static async create(container: HTMLElement, furniture: FurnitureSource): Promise<Stage> {
+  static async create(container: HTMLElement, assets: AssetSource): Promise<Stage> {
     const renderer = await autoDetectRenderer({
       // Leaves out the fallback without a GPU, which draws translucent and changing textures wrongly
       preference: ['webgl', 'webgpu'],
@@ -119,16 +88,24 @@ export class Stage {
       height: 1
     });
 
-    return new Stage(renderer, container, furniture);
+    return new Stage(renderer, container, assets);
   }
 
-  private constructor(renderer: Renderer, container: HTMLElement, furniture: FurnitureSource) {
+  private constructor(renderer: Renderer, container: HTMLElement, assets: AssetSource) {
+    const library = new AssetLibrary(assets);
+
+    this.catalogue = library.catalogue;
+    this.pictures = new Pictures(library, this.#baker);
     this.#renderer = renderer;
     this.#container = container;
     this.#canvas = renderer.canvas as HTMLCanvasElement;
-    this.#library = new FurnitureLibrary(furniture);
-    this.#marker.visible = false;
-    this.#root.addChild(this.#floor, this.#shadows, this.#marker, this.#things, this.#overlays);
+    this.#room = new RoomView(this.#baker, library, () => {
+      this.#camera.setRoom(this.#room.bounds);
+      // Seats may have moved, or disappeared
+      this.#mothStates.forEach((state, id) => this.setMothState(id, state));
+      this.#isDirty = true;
+    });
+    this.#root.addChild(this.#room.container);
     container.append(this.#canvas);
 
     this.#watchSize();
@@ -139,9 +116,22 @@ export class Stage {
     listenToPointer(this.#canvas, {
       onTap: (point) => this.events.onTap?.(this.#hit(point)),
       onHover: (point) => this.events.onHover?.(point && this.#hit(point)),
-      onDrag: (dx, dy) => {
-        this.#camera.pan(dx * this.#pixelRatio, dy * this.#pixelRatio);
-        this.#isDirty = true;
+      onDragStart: (start, isMouse) => {
+        this.#dragged = this.events.onDragStart?.(this.#hit(start), isMouse) ? start : null;
+      },
+      onDrag: (point, dx, dy) => {
+        if (this.#dragged) {
+          this.#dragged = point;
+          this.events.onDrag?.(this.#toNative(point));
+        } else {
+          this.#pan(dx, dy);
+        }
+      },
+      onDragEnd: (isDropped) => {
+        if (this.#dragged) {
+          this.#dragged = null;
+          this.events.onDragEnd?.(isDropped);
+        }
       }
     });
     requestAnimationFrame((now) => {
@@ -150,36 +140,9 @@ export class Stage {
     });
   }
 
-  /** Replaces the room and its furniture. Moths stay where they are. */
-  async setScene({ shell, items }: Scene): Promise<void> {
-    const request = ++this.#sceneRequest;
-
-    const [image, views] = await Promise.all([
-      this.#baker.shell(shell),
-      Promise.all(items.map((item) => this.#loadItem(item)))
-    ]);
-
-    // A newer scene may have been requested in the meantime
-    if (request !== this.#sceneRequest) {
-      views.forEach((view) => view?.destroy());
-
-      return;
-    }
-
-    this.#floor.removeChildren().forEach((child) => child.destroy({ texture: true, textureSource: true }));
-    this.#floor.addChild(toSprite(image));
-    this.#items.forEach((view) => view.destroy());
-    this.#items.clear();
-
-    for (const view of views) {
-      if (view) {
-        this.#items.set(view.item.id, view);
-      }
-    }
-
-    this.#size = shell.size;
-    this.#camera.setRoom({ x: -image.origin.x, y: -image.origin.y, width: image.width, height: image.height });
-    this.#mothStates.forEach((state, id) => this.setMothState(id, state));
+  /** Shows a room, or another version of it. Moths stay where they are. */
+  async setRoom(room: Room): Promise<void> {
+    await this.#room.setRoom(room);
     this.#isDirty = true;
   }
 
@@ -204,11 +167,12 @@ export class Stage {
       known.setTexture(texture);
     } else {
       // It may have moved in the meantime
-      const moth = new MothView(id, texture, this.#resolveSeat(this.#mothStates.get(id)!));
+      const moth = new MothView(id, texture, this.#room.resolveSeat(this.#mothStates.get(id)!));
 
+      moth.isFaded = this.#isDecorating;
       this.#moths.set(id, moth);
-      this.#shadows.addChild(moth.shadow);
-      this.#overlays.addChild(moth.silhouette.sprite);
+      this.#room.shadows.addChild(moth.shadow);
+      this.#room.overlays.addChild(moth.silhouette.sprite);
     }
 
     this.#isDirty = true;
@@ -224,7 +188,7 @@ export class Stage {
 
   setMothState(id: string, state: MothState): void {
     this.#mothStates.set(id, state);
-    this.#moths.get(id)?.setState(this.#resolveSeat(state));
+    this.#moths.get(id)?.setState(this.#room.resolveSeat(state));
     this.#isDirty = true;
   }
 
@@ -243,56 +207,53 @@ export class Stage {
     this.#isDirty = true;
   }
 
-  setReveal(settings: RevealSettings): void {
-    this.#reveal = settings;
+  /** Fades the moths, so that they are not in the way, and keeps the camera where it is */
+  setDecorating(isDecorating: boolean): void {
+    this.#isDecorating = isDecorating;
+    this.#moths.forEach((moth) => {
+      moth.isFaded = isDecorating;
+    });
     this.#isDirty = true;
+  }
+
+  /** Keeps the room visible next to a panel. Takes CSS pixels. */
+  setInsets(insets: Insets): void {
+    this.#insets = insets;
+    this.#fitCamera();
   }
 
   /** Marks a tile and an item, for example the ones under the mouse */
   highlight(tile: Tile | null, item: string | null): void {
-    this.#marker.visible = tile !== null;
-
-    if (tile) {
-      const { x, y } = project(tile.x, tile.y);
-
-      this.#marker.position.set(x - this.#marker.texture.width / 2, y);
-    }
-
-    this.#items.forEach((view) => {
-      view.isHighlighted = view.item.id === item;
-    });
+    this.#room.highlight(tile, item);
+    this.#canvas.style.cursor = item ? 'pointer' : '';
     this.#isDirty = true;
+  }
+
+  /** Marks the item that the player is working on */
+  select(selection: Selection | null): void {
+    this.#room.select(selection);
+    this.#isDirty = true;
+  }
+
+  /** Scrolls to a native pixel, if the room does not fit on the screen */
+  lookAt(point: ScreenPoint): void {
+    this.#camera.lookAt(point);
+    this.#isDirty = true;
+  }
+
+  /** The position on the floor in the middle of the view, which may be outside the room */
+  get centre(): { x: number; y: number } {
+    const { width, height } = this.#container.getBoundingClientRect();
+
+    return unproject(this.#toNative({ x: (width - this.#insets.right) / 2, y: (height - this.#insets.bottom) / 2 }));
   }
 
   get stats(): FrameSummary & { scale: number; pixelRatio: number } {
     return { ...this.#stats.summarize(), scale: this.#camera.scale, pixelRatio: this.#pixelRatio };
   }
 
-  /** Finds out where a seat is. A moth whose seat does not exist stands on the floor. */
-  #resolveSeat(state: MothState): PlacedMothState {
-    const host = state.seat && this.#items.get(state.seat.item);
-    const seat = host && seatsOf(host.item, host.asset)[state.seat!.index];
-
-    return seat
-      ? { ...state, position: seat.position, height: seat.height }
-      : { ...state, seat: null, height: 0 };
-  }
-
   get #player(): MothView | undefined {
     return this.#followed === null ? undefined : this.#moths.get(this.#followed);
-  }
-
-  async #loadItem(item: SceneItem): Promise<ItemView | null> {
-    const asset = this.#library.find(item.type);
-
-    // One missing piece should not keep anyone out of the room
-    if (!asset) {
-      console.warn(`Skipped unknown furniture: ${item.type}`);
-
-      return null;
-    }
-
-    return new ItemView(item, asset, await this.#library.load(item.type, asset, item.variant));
   }
 
   #watchSize(): void {
@@ -321,22 +282,58 @@ export class Stage {
     this.#renderer.resize(width, height, 1);
     this.#canvas.style.width = `${width / pixelRatio}px`;
     this.#canvas.style.height = `${height / pixelRatio}px`;
-    this.#camera.resize({ width, height }, pixelRatio);
+    this.#fitCamera();
     // Resizing clears the canvas, so waiting for the next frame would make it flicker
     this.#draw();
   }
 
+  #fitCamera(): void {
+    const { width, height } = this.#renderer;
+
+    this.#camera.resize({ width, height }, this.#pixelRatio, {
+      right: this.#insets.right * this.#pixelRatio,
+      bottom: this.#insets.bottom * this.#pixelRatio
+    });
+    this.#isDirty = true;
+  }
+
+  #toNative({ x, y }: ScreenPoint): ScreenPoint {
+    return this.#camera.toNative({ x: x * this.#pixelRatio, y: y * this.#pixelRatio });
+  }
+
   #hit(point: ScreenPoint): Hit {
-    const native = this.#camera.toNative({ x: point.x * this.#pixelRatio, y: point.y * this.#pixelRatio });
+    const native = this.#toNative(point);
     const tile = tileAt(unproject(native));
-    const found = findTopmost(this.#drawn, native);
+    const { drawn, size } = this.#room;
+    const found = findTopmost(this.#isDecorating ? drawn.filter(({ moth }) => !moth) : drawn, native);
 
     return {
       item: found?.item?.item.id ?? null,
       moth: found?.moth?.id ?? null,
-      tile: isInRoom(this.#size, tile) ? tile : null,
+      tile: isInRoom(size, tile) ? tile : null,
       point: native
     };
+  }
+
+  #pan(dx: number, dy: number): void {
+    this.#camera.pan(dx * this.#pixelRatio, dy * this.#pixelRatio);
+    this.#isDirty = true;
+  }
+
+  /** Scrolls the view while something is held near its edge */
+  #scrollAtEdge(point: ScreenPoint, seconds: number): void {
+    const { width, height } = this.#container.getBoundingClientRect();
+
+    const push = (position: number, length: number): number =>
+      (position < SCROLL_MARGIN ? 1 : position > length - SCROLL_MARGIN ? -1 : 0) * SCROLL_SPEED * seconds;
+
+    const dx = push(point.x, width - this.#insets.right);
+    const dy = push(point.y, height - this.#insets.bottom);
+
+    if (dx || dy) {
+      this.#pan(dx, dy);
+      this.events.onDrag?.(this.#toNative(point));
+    }
   }
 
   #nextFrame(now: number): void {
@@ -357,11 +354,15 @@ export class Stage {
 
     this.events.onFrame?.(seconds);
 
+    if (this.#dragged) {
+      this.#scrollAtEdge(this.#dragged, seconds);
+    }
+
     for (const moth of this.#moths.values()) {
       this.#isDirty = moth.tick(seconds) || this.#isDirty;
     }
 
-    const followed = this.#player;
+    const followed = this.#isDecorating ? null : this.#player;
 
     // The middle of the moth, rather than its feet
     this.#isDirty = this.#camera.update(followed ? { x: followed.anchor.x, y: followed.anchor.y - 35 } : null, seconds)
@@ -377,109 +378,32 @@ export class Stage {
 
   #draw(): void {
     this.#isDirty = false;
-    this.#sort();
+    this.#room.arrange(this.#moths.values());
     this.#showHidden();
     this.#root.scale.set(this.#camera.scale);
     this.#root.position.set(this.#camera.offset.x, this.#camera.offset.y);
     this.#renderer.render(this.#root);
   }
 
-  /** Puts everything in the right order, and lists what is visible from back to front */
-  #sort(): void {
-    this.#drawn = [];
-
-    const onFloor: (ItemView | MothView)[] = [];
-    const hosted = new Map<ItemView, (ItemView | MothView)[]>();
-
-    for (const thing of [...this.#items.values(), ...this.#moths.values()]) {
-      const hostId = thing instanceof ItemView ? thing.item.on : thing.state.seat?.item;
-      const host = hostId === undefined ? undefined : this.#items.get(hostId);
-
-      if (host && host !== thing) {
-        hosted.set(host, [...(hosted.get(host) ?? []), thing]);
-      } else {
-        onFloor.push(thing);
-      }
-    }
-
-    const arrange = (things: readonly (ItemView | MothView)[], layer: Container, height: number): void => {
-      paintOrder(things, ({ box }) => box).forEach((thing, index) => {
-        if (thing.container.parent !== layer) {
-          layer.addChild(thing.container);
-        }
-
-        thing.container.zIndex = index;
-
-        if (thing instanceof MothView) {
-          this.#drawn.push({ sprites: [thing.placed], item: null, moth: thing });
-
-          return;
-        }
-
-        const guests = hosted.get(thing) ?? [];
-
-        this.#placeItem(thing, height);
-        thing.setOccupied(guests.flatMap((guest) => (guest instanceof MothView ? guest.state.seat?.index ?? [] : [])));
-        this.#drawn.push({ sprites: [thing.view], item: thing, moth: null });
-        arrange(guests, thing.hosted, height + (thing.asset.surface ?? 0));
-
-        if (thing.isOccupied && thing.front) {
-          this.#drawn.push({ sprites: [thing.front], item: thing, moth: null });
-        }
-      });
-    };
-
-    arrange(onFloor, this.#things, 0);
-  }
-
-  #placeItem(view: ItemView, height: number): void {
-    // Shadows on the floor are below everything, but the shadow of a lamp falls on the table it stands on
-    const layer = height ? view.container : this.#shadows;
-
-    if (view.shadow.parent !== layer) {
-      layer.addChildAt(view.shadow, 0);
-      view.place(height);
-    }
-  }
-
-  /** Shows the player's moth through what hides it, and what it hides itself */
+  /** Shows the player's moth through what hides it */
   #showHidden(): void {
     const moth = this.#player;
+    const position = this.#room.drawn.findIndex((drawn) => drawn.moth === moth);
 
-    for (const { reveal, silhouette } of this.#moths.values()) {
-      reveal.hide();
-      silhouette.hide();
-    }
+    this.#moths.forEach(({ silhouette }) => silhouette.hide());
 
-    const position = this.#drawn.findIndex((drawn) => drawn.moth === moth);
-
-    if (!moth || position < 0) {
+    if (!moth || position < 0 || this.#isDecorating) {
       return;
     }
 
-    const { placed, texture: { palette } } = moth;
+    const { placed, silhouette, texture: { palette } } = moth;
+    const inFront = this.#room.drawn.slice(position + 1);
+    const furniture = inFront.flatMap(({ item, sprites }) => (item ? sprites : []));
+    const moths = inFront.flatMap((drawn) => (drawn.moth ? drawn.sprites : []));
 
-    if (this.#reveal.moth !== 'off') {
-      const inFront = this.#drawn.slice(position + 1);
-      const furniture = inFront.flatMap(({ item, sprites }) => (item ? sprites : []));
-      const moths = inFront.flatMap((drawn) => (drawn.moth ? drawn.sprites : []));
-
-      if (hiddenShare(placed, furniture) >= HIDDEN_ENOUGH) {
-        drawReveal(placed, furniture, [{ ...placed, palette }], this.#reveal.moth, moth.silhouette.pixels, moths);
-        moth.silhouette.show(placed);
-      }
-    }
-
-    if (this.#reveal.furniture !== 'off') {
-      const behind = this.#drawn.slice(0, position).toReversed().flatMap(({ item }): HiddenSprite[] =>
-        (item && item.item.id !== moth.state.seat?.item && hiddenShare(item.view, [placed]) >= HIDDEN_ENOUGH
-          ? [{ ...item.view, palette: item.texture.palette }]
-          : []));
-
-      if (behind.length) {
-        drawReveal(placed, [placed], behind, this.#reveal.furniture, moth.reveal.pixels);
-        moth.reveal.show(placed);
-      }
+    if (hiddenShare(placed, furniture) >= HIDDEN_ENOUGH) {
+      drawReveal({ ...placed, palette }, furniture, silhouette.pixels, moths);
+      silhouette.show(placed);
     }
   }
 }

@@ -4,14 +4,19 @@ export interface PointerHandlers {
   onTap: (point: ScreenPoint) => void;
   /** A mouse moved over the canvas, or left it */
   onHover: (point: ScreenPoint | null) => void;
-  onDrag: (dx: number, dy: number) => void;
+  /** Gets the point where the pointer went down */
+  onDragStart: (start: ScreenPoint, isMouse: boolean) => void;
+  onDrag: (point: ScreenPoint, dx: number, dy: number) => void;
+  /** `isDropped` is false if the browser took over, for example for a gesture of its own */
+  onDragEnd: (isDropped: boolean) => void;
 }
 
 /** A finger never stays perfectly still, so a tap may move this many CSS pixels */
 const TAP_SLOP = 8;
 
 /** Tells taps and drags apart. Every point is in CSS pixels from the corner of the element. */
-export const listenToPointer = (element: HTMLElement, { onTap, onHover, onDrag }: PointerHandlers): void => {
+export const listenToPointer = (element: HTMLElement, handlers: PointerHandlers): void => {
+  const { onTap, onHover, onDragStart, onDrag, onDragEnd } = handlers;
   let pressed: { id: number; start: ScreenPoint; last: ScreenPoint; isDragging: boolean } | null = null;
 
   const locate = (event: PointerEvent): ScreenPoint => {
@@ -43,10 +48,13 @@ export const listenToPointer = (element: HTMLElement, { onTap, onHover, onDrag }
       return;
     }
 
-    pressed.isDragging ||= Math.hypot(point.x - pressed.start.x, point.y - pressed.start.y) > TAP_SLOP;
+    if (!pressed.isDragging && Math.hypot(point.x - pressed.start.x, point.y - pressed.start.y) > TAP_SLOP) {
+      pressed.isDragging = true;
+      onDragStart(pressed.start, event.pointerType === 'mouse');
+    }
 
     if (pressed.isDragging) {
-      onDrag(point.x - pressed.last.x, point.y - pressed.last.y);
+      onDrag(point, point.x - pressed.last.x, point.y - pressed.last.y);
       pressed.last = point;
     }
   });
@@ -57,14 +65,26 @@ export const listenToPointer = (element: HTMLElement, { onTap, onHover, onDrag }
 
       pressed = null;
 
-      if (!isDragging) {
+      if (isDragging) {
+        onDragEnd(true);
+      } else {
         onTap(locate(event));
       }
     }
   });
 
-  element.addEventListener('pointercancel', () => {
+  element.addEventListener('pointercancel', (event) => {
+    if (pressed?.id !== event.pointerId) {
+      return;
+    }
+
+    const { isDragging } = pressed;
+
     pressed = null;
+
+    if (isDragging) {
+      onDragEnd(false);
+    }
   });
 
   element.addEventListener('pointerleave', (event) => {
