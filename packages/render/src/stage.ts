@@ -419,7 +419,7 @@ export class Stage {
         const guests = hosted.get(thing) ?? [];
 
         this.#placeItem(thing, height);
-        thing.isOccupied = guests.some((guest) => guest instanceof MothView);
+        thing.setOccupied(guests.flatMap((guest) => (guest instanceof MothView ? guest.state.seat?.index ?? [] : [])));
         this.#drawn.push({ sprites: [thing.view], item: thing, moth: null });
         arrange(guests, thing.hosted, height + (thing.asset.surface ?? 0));
 

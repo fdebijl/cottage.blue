@@ -2,8 +2,8 @@ import { ROTATIONS, type Footprint, type Rotation } from '@cottage/core';
 
 import { hex, toHex } from '../colour.ts';
 import { packSheet, type Frames, type Sheet, type Sprite } from '../sheet.ts';
-import type { FurnitureDesign, Seat } from './designs.ts';
-import { drawSolid } from './solid.ts';
+import type { FurnitureDesign } from './designs.ts';
+import { drawSolid, type Seat } from './solid.ts';
 
 /** What the renderer needs to know about a piece of furniture, next to its PNG */
 export interface FurnitureAsset {
@@ -29,15 +29,18 @@ export type FurnitureLayer = 'view' | 'front' | 'shadow';
 
 export const furnitureFrame = (rotation: Rotation, layer: FurnitureLayer): string => `${layer}-${rotation}`;
 
+/** The shadow of whoever sits on a seat, which goes on top of the view */
+export const seatShadowFrame = (rotation: Rotation, seat: number): string => `seat-${seat}-${rotation}`;
+
 export const drawFurniture = (name: string, design: FurnitureDesign): { asset: FurnitureAsset; sheet: Sheet } => {
   const { footprint, height, surface = null, seats = [], variants, blocks, occupied } = design;
   const colours = Object.keys(variants);
 
   const sprites = ROTATIONS.flatMap((rotation): Sprite[] => {
     const views = colours.map((colour) =>
-      drawSolid({ footprint, height, occupied, blocks: blocks(variants[colour]!) }, rotation));
+      drawSolid({ footprint, height, occupied, seats, blocks: blocks(variants[colour]!) }, rotation));
 
-    return (['view', 'front', 'shadow'] as const).flatMap((layer) => {
+    const layers = (['view', 'front', 'shadow'] as const).flatMap((layer) => {
       const key = layer === 'view' ? 'image' : layer;
       const [image, ...recoloured] = views.map((view) => view[key]).filter((canvas) => canvas !== null);
 
@@ -45,6 +48,17 @@ export const drawFurniture = (name: string, design: FurnitureDesign): { asset: F
         ? [{ name: furnitureFrame(rotation, layer), image, variants: recoloured, anchor: image.origin }]
         : [];
     });
+
+    const seatShadows = seats.flatMap((_, seat): Sprite[] => {
+      const [image, ...recoloured] = views.map((view) => view.seatShadows[seat]!);
+
+      // A high backrest can hide the whole seat
+      return image?.bounds()
+        ? [{ name: seatShadowFrame(rotation, seat), image, variants: recoloured, anchor: image.origin }]
+        : [];
+    });
+
+    return [...layers, ...seatShadows];
   });
 
   const sheet = packSheet(sprites);

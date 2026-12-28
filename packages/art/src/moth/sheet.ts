@@ -1,6 +1,6 @@
 import { DIRECTIONS, type Direction } from '../direction.ts';
 import { packSheet, type Sheet, type Sprite } from '../sheet.ts';
-import { drawMoth, drawMothShadow, MOTH_ANCHOR, type MothLook } from './draw.ts';
+import { drawMoth, drawMothShadow, MOTH_ANCHOR, SEAT_ANCHOR, type MothLook } from './draw.ts';
 import { MOTH_POSES, type MothAnimation, type MothPose } from './poses.ts';
 
 export const MOTH_SHADOW_FRAME = 'shadow';
@@ -18,7 +18,7 @@ export const bakeMoth = (look: MothLook): Sheet => {
         sprites.push({
           name: mothFrame(animation, index, direction),
           image: drawMoth(look, turn * 45, pose),
-          anchor: MOTH_ANCHOR
+          anchor: pose.seated ? SEAT_ANCHOR : MOTH_ANCHOR
         });
       });
     });

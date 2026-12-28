@@ -22,6 +22,9 @@ export const MOTH_HEIGHT = 130;
 /** The pixel of a moth sprite that belongs on its position in the room */
 export const MOTH_ANCHOR = { x: 69, y: 118 } as const;
 
+/** The same for a seated moth. It is lower in the sprite, so that the moth sinks into its seat. */
+export const SEAT_ANCHOR = { x: 69, y: 111 } as const;
+
 const CX = MOTH_ANCHOR.x;
 const BASE = MOTH_ANCHOR.y;
 

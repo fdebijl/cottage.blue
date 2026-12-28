@@ -1,4 +1,4 @@
-import { furnitureFrame, hex, project, type Box, type FurnitureAsset } from '@cottage/art';
+import { furnitureFrame, hex, project, seatShadowFrame, type Box, type FurnitureAsset } from '@cottage/art';
 import { rotateFootprint } from '@cottage/core';
 import { Container, Sprite, Texture } from 'pixi.js';
 
@@ -12,7 +12,7 @@ export class ItemView {
   readonly item: SceneItem;
   readonly asset: FurnitureAsset;
   readonly texture: SheetTexture;
-  /** Holds the piece, whatever stands or sits on it, and the parts in front of a sitter, in that order */
+  /** Holds the piece, the shadows on its seats, whatever is on it, and the parts in front of a sitter, in that order */
   readonly container = new Container();
   /** Things on top of this item, sorted among themselves */
   readonly hosted = new Container({ sortableChildren: true });
@@ -22,6 +22,8 @@ export class ItemView {
   front: PlacedSprite | null = null;
   readonly #view: Sprite;
   readonly #front: Sprite | null;
+  /** By seat. Leaves out seats without a visible shadow. */
+  readonly #seatShadows = new Map<number, Sprite>();
   #outline: Sprite | null = null;
 
   constructor(item: SceneItem, asset: FurnitureAsset, texture: SheetTexture) {
@@ -36,7 +38,15 @@ export class ItemView {
     this.shadow = new Sprite(texture.frame(furnitureFrame(item.rotation, 'shadow')));
     this.#view = new Sprite(texture.frame(furnitureFrame(item.rotation, 'view')));
     this.#front = texture.sheet.frames[frontName] ? new Sprite(texture.frame(frontName)) : null;
-    this.container.addChild(this.#view, this.hosted);
+
+    asset.seats.forEach((_, seat) => {
+      const name = seatShadowFrame(item.rotation, seat);
+
+      if (texture.sheet.frames[name]) {
+        this.#seatShadows.set(seat, new Sprite({ texture: texture.frame(name), visible: false }));
+      }
+    });
+    this.container.addChild(this.#view, ...this.#seatShadows.values(), this.hosted);
 
     if (this.#front) {
       this.#front.visible = false;
@@ -51,24 +61,29 @@ export class ItemView {
     const { item: { x, y, rotation }, texture: { sheet } } = this;
     const anchor = project(x, y, z);
 
-    const put = (sprite: Sprite, layer: 'view' | 'front' | 'shadow'): PlacedSprite => {
-      const placed = placeSprite(sheet, furnitureFrame(rotation, layer), anchor);
+    const put = (sprite: Sprite, name: string): PlacedSprite => {
+      const placed = placeSprite(sheet, name, anchor);
 
       sprite.position.set(placed.x, placed.y);
 
       return placed;
     };
 
-    this.view = put(this.#view, 'view');
-    this.front = this.#front && put(this.#front, 'front');
-    put(this.shadow, 'shadow');
+    this.view = put(this.#view, furnitureFrame(rotation, 'view'));
+    this.front = this.#front && put(this.#front, furnitureFrame(rotation, 'front'));
+    put(this.shadow, furnitureFrame(rotation, 'shadow'));
+    this.#seatShadows.forEach((sprite, seat) => put(sprite, seatShadowFrame(rotation, seat)));
     this.#outline?.position.set(this.view.x, this.view.y);
   }
 
-  /** Whether to draw the parts that are in front of someone who sits here */
-  set isOccupied(value: boolean) {
+  /** Shows the shadows of whoever sits here, and the parts in front of them. Takes the indices of the seats in use. */
+  setOccupied(seats: readonly number[]): void {
+    this.#seatShadows.forEach((sprite, seat) => {
+      sprite.visible = seats.includes(seat);
+    });
+
     if (this.#front) {
-      this.#front.visible = value;
+      this.#front.visible = seats.length > 0;
     }
   }
 

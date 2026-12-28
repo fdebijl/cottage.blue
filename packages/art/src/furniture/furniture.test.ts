@@ -7,7 +7,7 @@ import { HALF_TILE_HEIGHT } from '../iso.ts';
 import { decodePng } from '../png.ts';
 import type { Sheet } from '../sheet.ts';
 import { FURNITURE, type FurnitureDesign } from './designs.ts';
-import { drawFurniture, drawPlaceholder, furnitureFrame, type AssetManifest } from './sheet.ts';
+import { drawFurniture, drawPlaceholder, furnitureFrame, seatShadowFrame, type AssetManifest } from './sheet.ts';
 import { drawSolid } from './solid.ts';
 
 const DESIGNS = Object.entries<FurnitureDesign>(FURNITURE).map(([name, design]) => ({ name, design }));
@@ -100,6 +100,28 @@ describe('sofa', () => {
     for (const { mirrored } of views) {
       expect(views.some(({ colours }) => colours.join() === mirrored.join())).toBe(false);
     }
+  });
+
+  it('gets the shadow of a sitter on its cushions, and nowhere else', () => {
+    const { seats = [], blocks, variants } = FURNITURE.sofa as FurnitureDesign;
+    const cushion = blocks(variants.russet!).at(-1)!.top;
+    const colour = typeof cushion === 'function' ? cushion(1.4, 0.6) : cushion!;
+
+    seats.forEach((_, seat) => {
+      const shadow = sheet.frames[seatShadowFrame(0, seat)]!;
+      const view = sheet.frames[furnitureFrame(0, 'view')]!;
+      const shaded = readFrame(sheet, seatShadowFrame(0, seat)).flatMap((pixel, index) => {
+        const x = view.anchorX - shadow.anchorX + (index % shadow.width);
+        const y = view.anchorY - shadow.anchorY + Math.floor(index / shadow.width);
+
+        return pixel ? [readFrame(sheet, furnitureFrame(0, 'view'))[y * view.width + x]!] : [];
+      });
+
+      expect(shaded.length).toBeGreaterThan(150);
+      // Cushions have a light tone, a slightly darker one and inked edges
+      expect(new Set(shaded).size).toBeLessThanOrEqual(3);
+      expect(shaded).toContain(colour);
+    });
   });
 
   it('covers whoever sits in it more from behind than from the front', () => {

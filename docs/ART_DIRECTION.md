@@ -165,7 +165,7 @@ All three share a mantle, a fluffy ruff, big shiny eyes, a small smile and blush
 |---|---|---|
 | Idle | 2 | The second frame is a blink |
 | Walk | 4 | The feet step out from under the mantle, the body bobs and rocks, and the antennae and tails lag behind |
-| Sit | 1 | The mantle settles on the seat, the soles stick out in front, and the tails are tucked in |
+| Sit | 1 | The mantle sinks into the seat, the soles stick out in front, and the tails are tucked in |
 | Interact | 3 | A paw reaches out at chest height, below the ruff |
 
 A pose is a handful of numbers in [`poses.ts`](../packages/art/src/moth/poses.ts), so it works for every body, colour and accessory at once.
@@ -225,7 +225,7 @@ You only describe the piece once. The code turns it, shades the right side, inks
 - Give each side its own pattern with `front`, `back`, `left` and `right`. Patterns count from the left edge as you look at that side, so they are never mirrored.
 - Boxes may touch, but not overlap. Otherwise there is no right order to draw them in.
 - `round` takes the corners off, which suits anything soft.
-- For something to sit on, add `seats` and the space above them as `occupied`. Whatever is in front of that space, such as an armrest, will cover the sitter.
+- For something to sit on, add `seats` and the space above them as `occupied`. Whatever is in front of that space, such as an armrest, will cover the sitter. The shadow of the sitter falls on every top at the height of the seat.
 - The colours in `variants` are the only ones that change. Everything else, such as legs, keeps its own.
 
 ### Accessories

@@ -4,14 +4,7 @@ import { hex, mix, ramp, type Colour } from '../colour.ts';
 import type { Box } from '../depth.ts';
 import { HALF_TILE_WIDTH } from '../iso.ts';
 import { hash, valueNoise } from '../noise.ts';
-import { INK, type Block, type SidePattern } from './solid.ts';
-
-export interface Seat {
-  /** Position in the unrotated piece, in tiles, and the height of the seat in px */
-  x: number;
-  y: number;
-  z: number;
-}
+import { INK, type Block, type Seat, type SidePattern } from './solid.ts';
 
 /** Light, base and dark tone of the part that players can recolour */
 type Tones = readonly [light: Colour, base: Colour, dark: Colour];

@@ -76,6 +76,11 @@ interface Faces {
   owners: Uint16Array;
 }
 
+/** The faces of a block, in the order they are drawn */
+const LEFT = 0;
+const RIGHT = 1;
+const TOP = 2;
+
 const drawFaces = (blocks: readonly Block[], footprint: Footprint, rotation: Rotation, height: number): Faces => {
   const image = createCanvas(rotateFootprint(footprint, rotation), height);
   const owners = new Uint16Array(image.width * image.height);
@@ -99,7 +104,7 @@ const drawFaces = (blocks: readonly Block[], footprint: Footprint, rotation: Rot
     image.leftFace(y1, x0, x1, z0, z1, (x, z, sx, sy) => {
       const fromLeft = (x - x0) * HALF_TILE_WIDTH;
 
-      return own(0, sx, sy, fromLeft + z1 - z < round ? TRANSPARENT : evaluate(leftPaint, fromLeft, z - z0));
+      return own(LEFT, sx, sy, fromLeft + z1 - z < round ? TRANSPARENT : evaluate(leftPaint, fromLeft, z - z0));
     });
 
     image.rightFace(x1, y0, y1, z0, z1, (y, z, sx, sy) => {
@@ -107,7 +112,7 @@ const drawFaces = (blocks: readonly Block[], footprint: Footprint, rotation: Rot
       const fromRight = (y - y0) * HALF_TILE_WIDTH;
       const colour = evaluate(rightPaint, fromLeft, z - z0);
 
-      return own(1, sx, sy, fromRight + z1 - z < round || !colour ? TRANSPARENT : mix(colour, SHADE, 0.3));
+      return own(RIGHT, sx, sy, fromRight + z1 - z < round || !colour ? TRANSPARENT : mix(colour, SHADE, 0.3));
     });
 
     image.top(x0, x1, y0, y1, z1, (x, y, sx, sy) => {
@@ -123,10 +128,10 @@ const drawFaces = (blocks: readonly Block[], footprint: Footprint, rotation: Rot
         const inverse = ((4 - rotation) % 4) as Rotation;
         const local = rotatePoint(rotateFootprint(footprint, rotation), { x, y }, inverse);
 
-        return own(2, sx, sy, block.top(local.x, local.y));
+        return own(TOP, sx, sy, block.top(local.x, local.y));
       }
 
-      return own(2, sx, sy, block.top ?? mix(evaluate(block.side, 0, 0), HIGHLIGHT, 0.35));
+      return own(TOP, sx, sy, block.top ?? mix(evaluate(block.side, 0, 0), HIGHLIGHT, 0.35));
     });
   });
 
@@ -165,6 +170,15 @@ export interface FurnitureView {
   /** The parts that cover someone who sits in it, or null if nothing does */
   front: IsoCanvas | null;
   shadow: IsoCanvas;
+  /** For every seat, the shadow of whoever sits there */
+  seatShadows: IsoCanvas[];
+}
+
+export interface Seat {
+  /** Position in the unrotated piece, in tiles, and the height of the seat in px */
+  x: number;
+  y: number;
+  z: number;
 }
 
 export interface Solid {
@@ -173,7 +187,34 @@ export interface Solid {
   blocks: readonly Block[];
   /** The space of whoever uses it, such as the area above the seat of a sofa */
   occupied?: Box;
+  seats?: readonly Seat[];
 }
+
+/** Reach of the shadow of a seated moth in tiles, which is a little more than the hem of its mantle */
+const SEAT_SHADOW_RADIUS = 0.66;
+
+/** Draws the shadow around a seat, only on the surfaces at the height of that seat */
+const drawSeatShadow = (
+  { image, owners }: Faces,
+  blocks: readonly Block[],
+  seat: Seat,
+  footprint: Footprint,
+  rotation: Rotation
+): IsoCanvas => {
+  const shadow = new IsoCanvas(image.width, image.height, image.origin);
+  const centre = rotatePoint(footprint, seat, rotation);
+  const { width, depth } = rotateFootprint(footprint, rotation);
+
+  shadow.top(0, width, 0, depth, seat.z, (x, y, sx, sy) => {
+    const owner = owners[sy * image.width + sx]! - 1;
+    const isSurface = owner >= 0 && owner % 3 === TOP && blocks[Math.floor(owner / 3)]!.z1 === seat.z;
+
+    // Shifted a little, because the light comes from the upper left
+    return isSurface && Math.hypot(x - centre.x - 0.06, y - centre.y) < SEAT_SHADOW_RADIUS ? SHADOW : TRANSPARENT;
+  });
+
+  return shadow;
+};
 
 /** Copies the blocks that are in front of the occupied space, together with the ink around them */
 const drawCovers = (
@@ -213,7 +254,7 @@ const drawCovers = (
 };
 
 /** Draws one of the four views. The light stays at the upper left, so views are never mirror images. */
-export const drawSolid = ({ footprint, height, blocks, occupied }: Solid, rotation: Rotation): FurnitureView => {
+export const drawSolid = ({ footprint, height, blocks, occupied, seats = [] }: Solid, rotation: Rotation): FurnitureView => {
   const rotated = paintOrder(blocks, (block) => rotateBox(footprint, block, rotation));
   const faces = drawFaces(rotated, footprint, rotation, height);
   const { image } = faces;
@@ -230,5 +271,10 @@ export const drawSolid = ({ footprint, height, blocks, occupied }: Solid, rotati
 
   image.outline(INK);
 
-  return { image, front: occupied ? drawCovers(faces, rotated, occupied, footprint, rotation) : null, shadow };
+  return {
+    image,
+    front: occupied ? drawCovers(faces, rotated, occupied, footprint, rotation) : null,
+    shadow,
+    seatShadows: seats.map((seat) => drawSeatShadow(faces, rotated, seat, footprint, rotation))
+  };
 };

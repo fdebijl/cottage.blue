@@ -45,6 +45,22 @@
           "anchorX": 26,
           "anchorY": -2
         },
+        "seat-0-0": {
+          "x": 854,
+          "y": 0,
+          "width": 42,
+          "height": 21,
+          "anchorX": 16,
+          "anchorY": 8
+        },
+        "seat-1-0": {
+          "x": 896,
+          "y": 0,
+          "width": 31,
+          "height": 21,
+          "anchorX": 2,
+          "anchorY": 2
+        },
         "view-1": {
           "x": 156,
           "y": 0,
@@ -68,6 +84,22 @@
           "height": 42,
           "anchorX": 55,
           "anchorY": -2
+        },
+        "seat-0-1": {
+          "x": 1018,
+          "y": 0,
+          "width": 2,
+          "height": 2,
+          "anchorX": 31,
+          "anchorY": 1
+        },
+        "seat-1-1": {
+          "x": 1000,
+          "y": 0,
+          "width": 7,
+          "height": 6,
+          "anchorX": 36,
+          "anchorY": 1
         },
         "view-2": {
           "x": 234,
@@ -93,6 +125,22 @@
           "anchorX": 26,
           "anchorY": -2
         },
+        "seat-0-2": {
+          "x": 1007,
+          "y": 0,
+          "width": 7,
+          "height": 6,
+          "anchorX": -29,
+          "anchorY": 1
+        },
+        "seat-1-2": {
+          "x": 1014,
+          "y": 0,
+          "width": 4,
+          "height": 6,
+          "anchorX": -29,
+          "anchorY": 1
+        },
         "view-3": {
           "x": 78,
           "y": 0,
@@ -116,6 +164,22 @@
           "height": 42,
           "anchorX": 55,
           "anchorY": -2
+        },
+        "seat-0-3": {
+          "x": 927,
+          "y": 0,
+          "width": 33,
+          "height": 21,
+          "anchorX": 29,
+          "anchorY": 2
+        },
+        "seat-1-3": {
+          "x": 960,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "anchorX": 24,
+          "anchorY": 8
         }
       },
       "variants": {
