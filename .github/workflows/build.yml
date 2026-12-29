@@ -50,6 +50,9 @@ jobs:
         run: |
           curl -fsS http://localhost:8080/ | grep -q '<title>cottage.blue</title>'
           curl -fsS http://localhost:2567/api/health
+          # Also needs the database and its migrations
+          curl -fsS -H 'Content-Type: application/json' -d '{"room":{"size":{"width":8,"depth":8},"items":[]}}' \
+            http://localhost:2567/api/cottages | grep -q '"key"'
       - name: Show logs
         if: failure()
         run: docker compose --profile app logs
