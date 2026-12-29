@@ -7,9 +7,9 @@ A virtual living room for atproto: isometric pixel art in the browser, multiplay
 npm workspaces, all named `@cottage/*`:
 
 - `apps/web`: React UI and the Pixi canvas, built by Vite
-- `apps/server`: HTTP API, and later OAuth and Colyseus rooms. Runs the migrations on startup
+- `apps/server`: HTTP API and Colyseus rooms, and later OAuth. Runs the migrations on startup
 - `apps/ingest`: Jetstream consumer
-- `packages/core`: grid, room model, commands and rules. Pure TypeScript: no DOM, Node or framework imports
+- `packages/core`: grid, room model, commands, moths and rules, and `LiveRoom`, which runs a room with visitors. Pure TypeScript: no DOM, Node or framework imports
 - `packages/art`: sprites drawn in code, and the generated furniture and fixtures (windows, doors, hangings) in `assets`. Runs in the browser and on the server, so no Pixi, DOM or Node imports outside `scripts` and tests
 - `packages/render`: Pixi renderer. No React or networking, and no rules: it draws what it is told
 - `packages/lexicon`: `blue.cottage.*` schemas and validation
@@ -29,10 +29,12 @@ npm workspaces, all named `@cottage/*`:
 
 - There is no build step for the packages, the server or ingest: Node runs the `.ts` files directly. Import with the `.ts` extension, and don't use enums, decorators, namespaces or parameter properties.
 - The browser holds no authority. Rules live in `core`, and the server checks every edit, price and payout against them. `applyCommand` is the only way to change a room.
+- A room with visitors runs in `LiveRoom`, on the server or in the browser of someone who is alone. `CottageRoom` only connects it to Colyseus, and Colyseus state is not used ([ADR 005](docs/adr/005-live-rooms.md)). Check everything a browser sends in `readAction`, and raise `PROTOCOL` when an open tab can no longer talk to the server.
 - Positions are in tiles, with tile (2, 3) running from (2, 3) to (3, 4). Heights and drawings are in native pixels, and only the camera knows about screen pixels.
 - Dependencies are pinned to exact versions. Colyseus and other 0.x packages can break on a minor.
 - TypeScript stays on 6 until typescript-eslint supports 7.
 - The web image enforces a Content-Security-Policy, which the dev server does not. Check the production image when you add an external host, inline script or worker.
+- Everything the server offers is under `/api`, WebSockets included, so that a reverse proxy needs only one rule for it.
 
 ## Deployment
 

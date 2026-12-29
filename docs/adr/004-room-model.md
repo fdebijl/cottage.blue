@@ -77,7 +77,7 @@ Low until rooms are published. Local saves have a version number, and nobody dep
 
 **Follow-up work**
 
-- Check the shape of commands that arrive over the network, and limit how large and how deep a `batch` can be, in phase 3. `applyCommand` ignores fields it does not know, but relies on the ones it does know being there.
+- Check the shape of commands that arrive over the network, and limit how large and how deep a `batch` can be. `applyCommand` ignores fields it does not know, but relies on the ones it does know being there. Done in phase 3 by [`readCommand`](../../packages/core/src/read-action.ts).
 - Decide in the lexicon ADR how to keep unknown items, and how to express heights.
 
 ## References
@@ -85,4 +85,5 @@ Low until rooms are published. Local saves have a version number, and nobody dep
 - [Implementation plan](../IMPLEMENTATION.md)
 - [Gaps 3, 7 and 10](../GAPS.md)
 - [002: Use public repos, Jetstream and existing PDSes for atproto integration](002-atproto-integration.md)
+- [005: Run live rooms in `core`](005-live-rooms.md)
 - [003: Draw sprites in code, and recolour them by replacing their palette](003-sprite-pipeline.md)

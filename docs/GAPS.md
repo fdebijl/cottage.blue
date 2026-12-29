@@ -32,8 +32,8 @@ The starting size is 8 × 8, or 64 tiles instead of 36. This is a proposal to te
 
 **Still open:**
 
-- The maximum number of moths in a room.
-- Whether two moths can stop on the same tile. Suggestion: no, so they don't hide each other.
+- The default size of a room. Owners choose how many moths can be in their cottage at once, up to 20 and 10 by default ([ADR 005](adr/005-live-rooms.md)). That is a crowd on 8 × 8 tiles, so the default size has to follow.
+- Whether two moths can stop on the same tile. Phase 3 only allows it if there is no other place, so they don't hide each other.
 - How the mobile camera works while decorating, when there is no moth to follow. Phase 2 has a proposal to try on a real phone: dragging the floor scrolls, dragging a selected item moves it and scrolls at the edges, and a button shows the whole room.
 
 ### 2. Furniture rotation
@@ -127,7 +127,7 @@ This is the biggest product risk. Hanging out needs two people online at once, w
 
 Newcomers currently face another provider's signup screen before they can do anything.
 
-**Suggestion:** use the local saves from phase 2 to let people decorate first, and carry the room over when they sign in. The saves exist now, and already work without an account.
+**Suggestion:** use the local saves from phase 2 to let people decorate first, and carry the room over when they sign in. The saves exist now, and already work without an account. A cottage only moves to the server when its owner invites someone ([ADR 005](adr/005-live-rooms.md)).
 
 ### 11. Economy balance
 
@@ -154,13 +154,13 @@ The server is paid for and runs in a homelab, which is enough for the number of 
 
 - [ ] Open; to be settled in an ADR on moderation and rate limiting
 
-Chat arrives in phase 3, but reporting only in phase 6. Mute, kick, block and report should work before strangers are let in.
+Chat arrives in phase 3, but reporting only in phase 6. Mute, kick, block and report should work before strangers are let in. Until then, only people with a link can come in, but the owner cannot make them leave.
 
 The ADR should cover:
 
 - a minimum age
-- how long chat is kept, given that reports need evidence
-- data export and account deletion
+- data export and account deletion, chat messages included. Decided on 2026-12-29: every message is kept for 30 days, for admins only ([ADR 005](adr/005-live-rooms.md))
+- a privacy statement, which should mention that
 - what happens when two people who block each other meet in a third person's room
 - player-made posters, including in thumbnails ([gap 8](#8-images-from-user-repos))
 - rate limits

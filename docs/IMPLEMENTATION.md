@@ -1,6 +1,6 @@
 # Implementation plan: the bare framework
 
-This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), [ADR 003](adr/003-sprite-pipeline.md), [ADR 004](adr/004-room-model.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
+This plan covers the framework for cottage.blue without any content. It builds on [PLAN.md](PLAN.md), [ADR 001](adr/001-application-stack.md), [ADR 002](adr/002-atproto-integration.md), [ADR 003](adr/003-sprite-pipeline.md), [ADR 004](adr/004-room-model.md), [ADR 005](adr/005-live-rooms.md), the [art direction](ART_DIRECTION.md) and the decisions in [GAPS.md](GAPS.md).
 
 "No content" means placeholder boxes, a flat garden colour and the existing [moth sprites](design/round-7/sprites) (Luna, Pip and Atlas). There is no furniture catalogue, no real minigames and no seasonal art.
 
@@ -68,14 +68,16 @@ The rules, and why undo is a command too, are in [ADR 004](adr/004-room-model.md
 
 ### Phase 3: Multiplayer
 
-- [ ] Colyseus rooms as a thin layer over `core`
-- [ ] Pathfinding and movement, with moths able to walk through each other
-- [ ] Chat and presence
-- [ ] Reconnection
-- [ ] Durable room drafts in Postgres, and draining rooms before a deploy
-- [ ] Live edits, with owner and guest permissions
+- [x] Colyseus rooms as a thin layer over `core`
+- [x] Pathfinding and movement, with moths able to walk through each other
+- [x] Chat and presence
+- [x] Reconnection
+- [x] Durable room drafts in Postgres, and draining rooms before a deploy
+- [x] Live edits, with owner and guest permissions
 
 **Done when:** two browsers share a room, and the server rejects edits from a guest.
+
+How it works, and what is still a proposal, is in [ADR 005](adr/005-live-rooms.md). A cottage stays in the browser until its owner invites someone. Until there are accounts, a key in that browser makes them the owner. **Not tested on a real phone yet**, and not over a real mobile connection either.
 
 ### Phase 4: Identity and atproto
 
@@ -114,7 +116,9 @@ The rules, and why undo is a command too, are in [ADR 004](adr/004-room-model.md
 ## Decisions
 
 - **Renderer:** start with PixiJS, and build a Phaser version only if phase 1 fails.
-- **Room size:** start with 8 × 8 tiles, and confirm it on real phones in phase 1.
+- **Room size:** start with 8 × 8 tiles, and confirm it on real phones in phase 1. The default has to grow to suit 10 visitors.
+- **Visitors:** owners choose how many can be in their cottage at once, up to 20 and 10 by default.
+- **Chat:** every message is kept for 30 days, for admins only.
 - **Camera:** fixed, except on mobile, where it may zoom in and follow the player's moth.
 - **Grid:** positions and footprints are whole tiles. Sprites may be smaller than their footprint or stick out slightly.
 - **Rotation and light:** furniture has four views, with light from the upper left baked into each. There is no dynamic lighting.
