@@ -39,6 +39,8 @@ export interface StageEvents {
   onDrag: (point: ScreenPoint) => void;
   /** `isDropped` is false if the browser interrupted the drag */
   onDragEnd: (isDropped: boolean) => void;
+  /** Runs after every change on the screen, for whatever has to move along with it */
+  onDraw: () => void;
 }
 
 const GRASS = '#b1b169';
@@ -241,6 +243,16 @@ export class Stage {
     this.#isDirty = true;
   }
 
+  /** Where the top of the head of a moth is on the screen, in CSS pixels, or null if it is not there yet */
+  headOf(id: string): ScreenPoint | null {
+    const top = this.#moths.get(id)?.top;
+    const { offset, scale } = this.#camera;
+
+    return top
+      ? { x: (top.x * scale + offset.x) / this.#pixelRatio, y: (top.y * scale + offset.y) / this.#pixelRatio }
+      : null;
+  }
+
   /** The position on the floor in the middle of the view, which may be outside the room */
   get centre(): { x: number; y: number } {
     const { width, height } = this.#container.getBoundingClientRect();
@@ -383,6 +395,7 @@ export class Stage {
     this.#root.scale.set(this.#camera.scale);
     this.#root.position.set(this.#camera.offset.x, this.#camera.offset.y);
     this.#renderer.render(this.#root);
+    this.events.onDraw?.();
   }
 
   /** Shows the player's moth through what hides it */

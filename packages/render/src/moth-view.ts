@@ -27,6 +27,8 @@ export interface MothState {
   isWalking: boolean;
   /** Where it sits, or null if it stands on the floor */
   seat: SeatReference | null;
+  /** Whether its player has lost the connection */
+  isAway: boolean;
 }
 
 /** The same, with the position of its seat filled in */
@@ -39,7 +41,9 @@ const WALK_FRAMES_PER_TILE = 5;
 const BLINK_SECONDS = 0.13;
 const HOP_SECONDS = 0.2;
 const HOP_HEIGHT = 9;
+/** In a room that is being decorated */
 const FADED = 0.35;
+const AWAY = 0.6;
 const INTERACTION = { frames: [0, 1, 2, 2, 1, 0], secondsPerFrame: 0.09 };
 
 /** The largest a moth can be */
@@ -89,6 +93,7 @@ export class MothView {
   #frame = '';
   #hop: { from: ScreenPoint; seconds: number } | null = null;
   #interaction: number | null = null;
+  #isFaded = false;
 
   constructor(id: string, texture: SheetTexture, state: PlacedMothState) {
     this.id = id;
@@ -135,8 +140,13 @@ export class MothView {
 
   /** Lets everything behind it shine through */
   set isFaded(value: boolean) {
-    this.container.alpha = value ? FADED : 1;
-    this.shadow.alpha = value ? FADED : 1;
+    this.#isFaded = value;
+    this.#update();
+  }
+
+  /** The middle of the top of its head, in native pixels */
+  get top(): ScreenPoint {
+    return { x: this.anchor.x, y: this.placed.y };
   }
 
   /** Reaches out once. Ignored while it sits or walks. */
@@ -208,7 +218,7 @@ export class MothView {
   }
 
   #update(): void {
-    const { state: { position, direction, seat, height }, texture } = this;
+    const { state: { position, direction, seat, height, isAway }, texture } = this;
     const [animation, index] = this.#currentFrame();
     const frame = mothFrame(animation, index, direction);
     const target = project(position.x, position.y, height);
@@ -237,5 +247,6 @@ export class MothView {
 
     this.shadow.position.set(shadow.x, shadow.y);
     this.shadow.visible = !seat;
+    this.container.alpha = this.shadow.alpha = this.#isFaded ? FADED : isAway ? AWAY : 1;
   }
 }

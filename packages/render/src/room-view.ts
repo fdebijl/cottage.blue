@@ -1,4 +1,5 @@
 import {
+  directionOf,
   drawTileMarker,
   hex,
   paintOrder,
@@ -7,7 +8,7 @@ import {
   type FurnitureAsset,
   type RoomShell
 } from '@cottage/art';
-import { isOnWall, tilesOf, type Item, type Room, type RoomSize } from '@cottage/core';
+import { isOnWall, seatsOf, tilesOf, type Item, type Room, type RoomSize } from '@cottage/core';
 import { Container, Sprite, Texture } from 'pixi.js';
 
 import type { AssetLibrary } from './asset-library.ts';
@@ -18,7 +19,6 @@ import { FixtureView } from './fixture-view.ts';
 import { ItemView } from './item-view.ts';
 import { MothView, type MothState, type PlacedMothState } from './moth-view.ts';
 import type { PlacedSprite } from './placed-sprite.ts';
-import { seatsOf } from './seats.ts';
 import { createSource, toBytes, type SheetTexture } from './textures.ts';
 
 /** The item that the player is working on */
@@ -124,7 +124,7 @@ export class RoomView {
     const seat = host instanceof ItemView ? seatsOf(host.item, host.asset)[state.seat!.index] : null;
 
     return seat
-      ? { ...state, position: seat.position, height: seat.height }
+      ? { ...state, position: seat.position, direction: directionOf(seat.facing), height: seat.height }
       : { ...state, seat: null, height: 0 };
   }
 

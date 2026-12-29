@@ -33,7 +33,7 @@ export class Walker {
   get state(): MothState {
     const { position, direction, isWalking, seat } = this;
 
-    return { position, direction, isWalking, seat };
+    return { position, direction, isWalking, seat, isAway: false };
   }
 
   walk(path: readonly Tile[], onArrival: (() => void) | null = null): void {
