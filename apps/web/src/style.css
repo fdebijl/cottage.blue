@@ -31,6 +31,29 @@ body {
   image-rendering: pixelated;
 }
 
+a {
+  color: inherit;
+}
+
+input,
+select {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--paper-light);
+  color: inherit;
+  /* Any smaller, and Safari zooms in on a phone */
+  font: 1rem Georgia, serif;
+}
+
+input::placeholder {
+  color: #7a5538;
+  opacity: 1;
+}
+
 /* Lets taps through to the room everywhere except on the cards */
 #ui {
   position: fixed;
@@ -111,9 +134,21 @@ button:disabled {
   cursor: default;
 }
 
-button:focus-visible {
+:is(button, a, input, select, summary, ol):focus-visible {
   outline: 3px solid var(--barn);
   outline-offset: 2px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+
+a.button {
+  box-sizing: border-box;
+  text-decoration: none;
 }
 
 .button {
@@ -137,6 +172,135 @@ button:focus-visible {
 .button:active:not(:disabled) {
   border-bottom-color: var(--paper);
   background: var(--paper-shade);
+}
+
+.visitors {
+  max-width: 15rem;
+  font-size: 0.875rem;
+}
+
+.visitors summary {
+  cursor: pointer;
+}
+
+.visitors ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Names and messages can be one very long word */
+.visitors li,
+.chat li,
+.bubble {
+  overflow-wrap: anywhere;
+}
+
+.question {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.invitation {
+  position: absolute;
+  top: 3.5rem;
+  right: 0;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2 * var(--gap)));
+}
+
+.invitation,
+.chat {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.invitation header,
+.chat header,
+.invitation .row,
+.chat form {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.invitation label {
+  font-size: 0.875rem;
+}
+
+.invitation label span,
+.invitation h2,
+.chat h2,
+.invitation input,
+.chat input {
+  flex: 1;
+}
+
+.chat,
+.chat-toggle {
+  position: absolute;
+  bottom: max(var(--gap), env(safe-area-inset-bottom));
+  left: max(var(--gap), env(safe-area-inset-left));
+}
+
+.chat {
+  box-sizing: border-box;
+  width: 19rem;
+}
+
+.chat ol {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  height: 7rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  font-size: 0.875rem;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The arrow would point at nothing when a bubble is held back at the edge of the screen, so there is none */
+.bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 13rem;
+  padding: 0.3rem 0.55rem;
+  background: var(--paper-light);
+  box-shadow: 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink);
+  font-size: 0.875rem;
+}
+
+.bubble b {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.bubble.name {
+  padding: 0.1rem 0.4rem;
+  font-size: 0.8125rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: bold;
 }
 
 .icon {
@@ -394,8 +558,47 @@ dd {
   }
 
   /* The room needs the space more */
-  main:has(.panel) .corner {
+  main:has(.panel) .corner,
+  main:has(.panel) .chat,
+  main:has(.panel) .chat-toggle {
     display: none;
+  }
+
+  /* Three buttons take up the whole width, so the title makes way for them. Screen readers still find it. */
+  nav {
+    left: var(--gap);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+
+  nav .button {
+    padding: 0 0.55rem;
+  }
+
+  main:has(nav) .corner {
+    top: calc(max(var(--gap), env(safe-area-inset-top)) + 3.6rem);
+  }
+
+  main:has(nav) .corner header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .chat {
+    right: var(--gap);
+    width: auto;
+  }
+
+  .chat ol {
+    height: 6rem;
+  }
+
+  main:has(.chat) .notices {
+    bottom: 15rem;
   }
 }
 

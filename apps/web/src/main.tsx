@@ -1,15 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { App, type Status } from './App.tsx';
+import { App, type Progress } from './App.tsx';
 import { Cottage } from './cottage/cottage.ts';
 import './style.css';
 
 const root = createRoot(document.getElementById('ui')!);
 
-const show = (status: Status): void => root.render(
+const show = (progress: Progress): void => root.render(
   <StrictMode>
-    <App status={status} />
+    <App progress={progress} />
   </StrictMode>
 );
 

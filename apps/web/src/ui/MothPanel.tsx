@@ -1,4 +1,5 @@
 import { WARDROBE, type MothLook } from '@cottage/art';
+import { LONGEST_NAME } from '@cottage/core';
 import { useEffect } from 'react';
 
 import type { Cottage } from '../cottage/cottage.ts';
@@ -35,7 +36,7 @@ const Options = <K extends keyof MothLook>({ cottage, look, title, part, options
   </section>
 );
 
-export const MothPanel = ({ cottage, look }: { cottage: Cottage; look: MothLook }) => {
+export const MothPanel = ({ cottage, look, name }: { cottage: Cottage; look: MothLook; name: string }) => {
   useEffect(() => {
     const close = ({ key }: KeyboardEvent): void => {
       if (key === 'Escape') {
@@ -51,6 +52,17 @@ export const MothPanel = ({ cottage, look }: { cottage: Cottage; look: MothLook 
   return (
     <Panel cottage={cottage} title="Your moth">
       <div className="scroll">
+        <label className="field">
+          <span>Name</span>
+          <input
+            type="text"
+            placeholder="Moth"
+            autoComplete="nickname"
+            maxLength={LONGEST_NAME}
+            value={name}
+            onChange={({ target }) => cottage.setName(target.value)}
+          />
+        </label>
         <Options cottage={cottage} look={look} title="Body" part="body" options={WARDROBE.bodies} />
         <Options cottage={cottage} look={look} title="Colours" part="palette" options={WARDROBE.palettes} />
         <Options cottage={cottage} look={look} title="Hat" part="hat" options={[null, ...WARDROBE.hats]} />

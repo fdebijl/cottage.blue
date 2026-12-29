@@ -17,7 +17,8 @@ export const DecoratePanel = ({ cottage, state }: { cottage: Cottage; state: Cot
 
   useEffect(() => {
     const press = (event: KeyboardEvent): void => {
-      if (cottage.press(event)) {
+      // Someone can chat while they decorate, and an R is not always meant for the sofa
+      if (!(event.target instanceof HTMLInputElement) && cottage.press(event)) {
         event.preventDefault();
       }
     };

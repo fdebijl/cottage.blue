@@ -8,12 +8,13 @@ interface IconButtonProps {
   /** The key that does the same */
   shortcut?: string;
   isDisabled?: boolean;
-  onClick: () => void;
+  /** Leave this out for the button that submits a form */
+  onClick?: () => void;
 }
 
 export const IconButton = ({ icon, label, shortcut, isDisabled = false, onClick }: IconButtonProps) => (
   <button
-    type="button"
+    type={onClick ? 'button' : 'submit'}
     className="button square"
     aria-label={label}
     title={shortcut ? `${label} (${shortcut})` : label}
