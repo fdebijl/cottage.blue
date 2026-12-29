@@ -6,6 +6,8 @@ export interface Position {
   y: number;
 }
 
+export const distanceBetween = (a: Position, b: Position): number => Math.hypot(a.x - b.x, a.y - b.y);
+
 export const centreOf = ({ x, y }: Tile): Position => ({ x: x + 0.5, y: y + 0.5 });
 
 /** Ignores how far apart two positions are, because the last bit of a step can be extremely short */

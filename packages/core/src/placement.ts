@@ -1,6 +1,6 @@
 import { lookUp } from './catalogue.ts';
 import { checkSpot, type Rules } from './command.ts';
-import { isInRoom, isSameTile, type RoomSize, type Tile } from './grid.ts';
+import { everyTile, isInRoom, isSameTile, nearestFirst, type Tile } from './grid.ts';
 import {
   isOnWall,
   tilesOf,
@@ -13,16 +13,7 @@ import {
   type Spot
 } from './room.ts';
 import { rotateFootprint, rotatePoint, ROTATIONS, type Footprint, type Rotation } from './rotation.ts';
-import type { Position } from './walk.ts';
-
-const everyTile = ({ width, depth }: RoomSize): Tile[] =>
-  Array.from({ length: width * depth }, (_, index) => ({ x: index % width, y: Math.floor(index / width) }));
-
-const distance = (a: Position, b: Position): number => Math.hypot(a.x - b.x, a.y - b.y);
-
-/** Sorts by a number, and keeps the order of whatever is equally far away */
-const nearestFirst = <T>(options: readonly T[], distanceOf: (option: T) => number): T[] =>
-  options.toSorted((a, b) => distanceOf(a) - distanceOf(b));
+import { distanceBetween, type Position } from './walk.ts';
 
 /** The furniture that an item on these tiles would stand on, if any. It may not fit there. */
 const hostAt = (room: Room, item: FloorItem, { catalogue }: Rules): string | undefined => {
@@ -66,7 +57,7 @@ export const findSpot = (room: Room, item: Omit<Item, keyof Spot>, near: Positio
     return nearestFirst(spots, ({ wall, start }) => {
       const middle = start + fixture.width / 2;
 
-      return distance(near, wall === 'left' ? { x: 0, y: middle } : { x: middle, y: 0 });
+      return distanceBetween(near, wall === 'left' ? { x: 0, y: middle } : { x: middle, y: 0 });
     }).find(fits) ?? null;
   }
 
@@ -80,7 +71,7 @@ export const findSpot = (room: Room, item: Omit<Item, keyof Spot>, near: Positio
   for (const rotation of [0, 3, 1, 2] as const) {
     const { width, depth } = rotateFootprint(type.footprint, rotation);
     const spots = everyTile(room.size).map((tile) => standAt(room, item, tile, rotation, rules));
-    const spot = nearestFirst(spots, ({ x, y }) => distance(near, { x: x + width / 2, y: y + depth / 2 })).find(fits);
+    const spot = nearestFirst(spots, ({ x, y }) => distanceBetween(near, { x: x + width / 2, y: y + depth / 2 })).find(fits);
 
     if (spot) {
       return spot;
@@ -121,7 +112,7 @@ export const findTurn = (room: Room, item: FloorItem, rules: Rules): FloorSpot |
       // Stays where it is, instead of jumping to the other side of the room
       .filter((turned) => tilesOf(turned, rules.catalogue).some((tile) => covered.some((old) => isSameTile(old, tile))));
 
-    const spot = nearestFirst(spots, ({ x, y }) => distance(pivot, { x: x + to.x, y: y + to.y }))
+    const spot = nearestFirst(spots, ({ x, y }) => distanceBetween(pivot, { x: x + to.x, y: y + to.y }))
       .find((turned) => !checkSpot(room, turned, rules.catalogue));
 
     if (spot) {

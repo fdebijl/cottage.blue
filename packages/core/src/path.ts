@@ -12,21 +12,21 @@ const STEPS: readonly Tile[] = [
 ];
 
 /**
- * Finds the shortest way between two tiles, in straight and diagonal steps that never cut the corner of a blocked
- * tile. The path leaves out `from`, so it is empty if both tiles are the same. Returns null if there is no way.
+ * Finds the shortest way from one tile to every other one, in straight and diagonal steps that never cut the corner of a
+ * blocked tile. Returns a function that gives the path to a tile, or null if there is no way. A path leaves out `from`,
+ * so it is empty if both tiles are the same.
  *
  * `from` may be blocked, so that a moth can always leave the tile it is on.
  */
-export const findPath = (
+export const explore = (
   size: RoomSize,
   from: Tile,
-  to: Tile,
   isBlocked: (tile: Tile) => boolean
-): Tile[] | null => {
+): ((to: Tile) => Tile[] | null) => {
   const isFree = (tile: Tile): boolean => isInRoom(size, tile) && !isBlocked(tile);
 
-  if (!isInRoom(size, from) || !isInRoom(size, to)) {
-    return null;
+  if (!isInRoom(size, from)) {
+    return () => null;
   }
 
   const keyOf = ({ x, y }: Tile): number => y * size.width + x;
@@ -36,16 +36,6 @@ export const findPath = (
   while (open.size) {
     const tile = [...open.values()].reduce((best, candidate) =>
       (visited.get(keyOf(candidate))!.cost < visited.get(keyOf(best))!.cost ? candidate : best));
-
-    if (keyOf(tile) === keyOf(to)) {
-      const path: Tile[] = [];
-
-      for (let step: Tile | null = tile; step && keyOf(step) !== keyOf(from); step = visited.get(keyOf(step))!.previous) {
-        path.unshift(step);
-      }
-
-      return path;
-    }
 
     open.delete(keyOf(tile));
 
@@ -70,5 +60,25 @@ export const findPath = (
     }
   }
 
-  return null;
+  return (to) => {
+    if (!isInRoom(size, to) || !visited.has(keyOf(to))) {
+      return null;
+    }
+
+    const path: Tile[] = [];
+
+    for (let step: Tile | null = to; step && keyOf(step) !== keyOf(from); step = visited.get(keyOf(step))!.previous) {
+      path.unshift({ x: step.x, y: step.y });
+    }
+
+    return path;
+  };
 };
+
+/** Finds the shortest way between two tiles. See `explore`. */
+export const findPath = (
+  size: RoomSize,
+  from: Tile,
+  to: Tile,
+  isBlocked: (tile: Tile) => boolean
+): Tile[] | null => explore(size, from, isBlocked)(to);
