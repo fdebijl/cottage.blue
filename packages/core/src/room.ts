@@ -82,6 +82,19 @@ export const isSameSpot = (a: Spot, b: Spot): boolean =>
     ? isOnWall(b) && a.wall === b.wall && a.start === b.start
     : !isOnWall(b) && isSameTile(a, b) && a.rotation === b.rotation && a.on === b.on);
 
+/** Whether two rooms look the same. The order of the items means nothing. */
+export const isSameRoom = (a: Room, b: Room): boolean =>
+  a.size.width === b.size.width
+  && a.size.depth === b.size.depth
+  && (Object.keys(SURFACES) as Surface[]).every((surface) =>
+    a.finishes[surface].type === b.finishes[surface].type && a.finishes[surface].variant === b.finishes[surface].variant)
+  && a.items.length === b.items.length
+  && a.items.every((item) => {
+    const other = findItem(b, item.id);
+
+    return other !== undefined && other.type === item.type && other.variant === item.variant && isSameSpot(item, other);
+  });
+
 export const wallLength = ({ width, depth }: RoomSize, wall: Wall): number => (wall === 'left' ? depth : width);
 
 export const findItem = ({ items }: Room, id: string): Item | undefined => items.find((item) => item.id === id);

@@ -14,5 +14,6 @@ export * from './restore.ts';
 export * from './room.ts';
 export * from './rotation.ts';
 export * from './seats.ts';
+export * from './shared-room.ts';
 export * from './starter-room.ts';
 export * from './walk.ts';
