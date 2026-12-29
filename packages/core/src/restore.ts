@@ -2,7 +2,7 @@ import { defaultVariant, hasVariant, lookUp, type Coloured } from './catalogue.t
 import { applyCommand, isRefused, type Rules } from './command.ts';
 import { isRoomSize, type RoomSize } from './grid.ts';
 import { findSpot } from './placement.ts';
-import { doorTiles, findItem, isOnWall, SURFACES, type Finish, type Finishes, type Item, type Room, type Surface, type Wall } from './room.ts';
+import { doorTiles, findItem, isItemId, isOnWall, SURFACES, type Finish, type Finishes, type Item, type Room, type Surface, type Wall } from './room.ts';
 import type { Rotation } from './rotation.ts';
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -30,7 +30,7 @@ const readFinish = (value: unknown, types: Readonly<Record<string, Coloured>>): 
 };
 
 const readItem = (value: unknown, { catalogue }: Rules): Item | null => {
-  if (!isFields(value) || typeof value.id !== 'string' || typeof value.type !== 'string') {
+  if (!isFields(value) || !isItemId(value.id) || typeof value.type !== 'string') {
     return null;
   }
 
@@ -50,7 +50,7 @@ const readItem = (value: unknown, { catalogue }: Rules): Item | null => {
       x: x as number,
       y: y as number,
       rotation: rotation as Rotation,
-      ...(typeof on === 'string' && { on })
+      ...(isItemId(on) && { on })
     }
     : { ...belonging, wall: wall as Wall, start: start as number };
 };

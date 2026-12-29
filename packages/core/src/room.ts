@@ -54,6 +54,9 @@ export interface WallItem extends Belonging, WallSpot {}
 
 export type Item = FloorItem | WallItem;
 
+/** Items are named by whoever places them. Keeps the names short, and free of characters that a database cannot store. */
+export const isItemId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
+
 /** Everything there is to know about how a room looks. Never changed in place: every edit makes a new one. */
 export interface Room {
   size: Readonly<RoomSize>;

@@ -7,6 +7,8 @@ export * from './inventory.ts';
 export * from './moth.ts';
 export * from './path.ts';
 export * from './placement.ts';
+export * from './protocol.ts';
+export * from './read-action.ts';
 export * from './restore.ts';
 export * from './room.ts';
 export * from './rotation.ts';
