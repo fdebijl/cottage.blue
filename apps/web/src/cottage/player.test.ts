@@ -1,102 +1,97 @@
-import { createCatalogue, type AssetManifest } from '@cottage/art';
-import json from '@cottage/art/assets/manifest.json' with { type: 'json' };
-import { isSameTile, STARTER_ROOM, tileAt, type FloorItem, type Item, type Room } from '@cottage/core';
-import type { Hit, MothState, Stage } from '@cottage/render';
+import { project } from '@cottage/art';
+import { STARTER_ROOM, type LiveAction } from '@cottage/core';
+import type { Hit } from '@cottage/render';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { YOU } from './crowd.ts';
 import { Player } from './player.ts';
+import { CATALOGUE, TestStage } from './test-stage.ts';
 
-const manifest = json as unknown as AssetManifest;
-
-const lamp = (x: number, y: number): FloorItem => ({ id: 'lamp', type: 'lamp', variant: 'cream', x, y, rotation: 0 });
-const door: Item = { id: 'door', type: 'door', variant: 'barn', wall: 'right', start: 5 };
-const sofa: FloorItem = { id: 'sofa', type: 'sofa', variant: 'russet', x: 3, y: 3, rotation: 0 };
-const roomWith = (...items: Item[]): Room => ({ ...STARTER_ROOM, items: [door, ...items] });
-
-let state: MothState;
+let shown: TestStage;
+let actions: LiveAction[];
+let met: string | null;
+let isWalking: boolean;
+let isPossible: boolean;
 let player: Player;
 
-const start = (room: Room): void => {
-  const stage: Partial<Stage> = {
-    catalogue: createCatalogue(manifest),
-    follow: () => undefined,
-    highlight: () => undefined,
-    interact: () => undefined,
-    setMothState: (_, next) => {
-      state = next;
-    }
-  };
+const hit = (at: Partial<Hit>): Hit => ({ item: null, moth: null, tile: null, point: { x: 0, y: 0 }, ...at });
 
-  player = new Player(stage as Stage, manifest, room);
-  player.setRoom(room);
-};
+beforeEach(() => {
+  shown = new TestStage();
+  actions = [];
+  met = null;
+  isWalking = false;
+  isPossible = true;
+  player = new Player({
+    stage: shown.stage,
+    catalogue: CATALOGUE,
+    room: () => STARTER_ROOM,
+    act: (action) => {
+      actions.push(action);
 
-const tap = (hit: Partial<Hit>): void => player.tap({ item: null, moth: null, tile: null, point: { x: 0, y: 0 }, ...hit });
-
-const pass = (seconds: number): void => {
-  for (let time = 0; time < seconds; time += 0.05) {
-    player.tick(0.05);
-  }
-};
-
-const isAt = (x: number, y: number): boolean => isSameTile(tileAt(state.position), { x, y });
-
-beforeEach(() => start(roomWith()));
-
-describe('Player', () => {
-  it('starts on the mat, and walks where it is told', () => {
-    expect(isAt(5, 0)).toBe(true);
-    tap({ tile: { x: 2, y: 4 } });
-    pass(5);
-
-    expect(state).toMatchObject({ position: { x: 2.5, y: 4.5 }, isWalking: false });
-  });
-
-  it('gets out of the way of new furniture', () => {
-    player.setRoom(roomWith(lamp(5, 0)));
-    pass(3);
-
-    expect(isAt(5, 0)).toBe(false);
-    expect(state.isWalking).toBe(false);
-  });
-
-  it('does not walk into furniture that lands on its way', () => {
-    player.setRoom(roomWith(lamp(5, 0)));
-    player.tick(0.15);
-
-    const { x, y } = tileAt(state.position);
-
-    // Wherever it was heading, the lamp is there now
-    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, 0]] as const) {
-      const tile = { x: x + dx, y: Math.max(0, y + dy) };
-
-      player.setRoom(roomWith(lamp(tile.x, tile.y)));
-      pass(3);
-      expect(isAt(tile.x, tile.y)).toBe(false);
+      return isPossible;
+    },
+    isWalking: () => isWalking,
+    onMeet: (id) => {
+      met = id;
     }
   });
+});
 
-  it('rides along on its sofa, and stands up where the sofa was once it is gone', () => {
-    start(roomWith(sofa));
-    tap({ item: 'sofa' });
-    pass(5);
-    expect(state.seat?.item).toBe('sofa');
+describe('tapping', () => {
+  it('the floor walks there, and marks the tile until the moth arrives', () => {
+    player.tap(hit({ tile: { x: 5, y: 5 } }));
+    isWalking = true;
+    player.tick();
+    expect(actions).toEqual([{ type: 'walk', to: { x: 5, y: 5 } }]);
+    expect(shown.marked).toEqual({ x: 5, y: 5 });
 
-    player.setRoom(roomWith({ ...sofa, x: 0, y: 6, rotation: 1 }));
-    expect(state.seat?.item).toBe('sofa');
-
-    player.setRoom(roomWith());
-    pass(1);
-    expect(state.seat).toBeNull();
-    expect(tileAt(state.position).x).toBe(0);
+    isWalking = false;
+    player.tick();
+    expect(shown.marked).toBeNull();
   });
 
-  it('walks up to a window and faces the wall', () => {
-    start(roomWith({ id: 'window', type: 'window', variant: 'oak', wall: 'left', start: 3 }));
-    tap({ item: 'window' });
-    pass(5);
+  it('a place that cannot be reached marks nothing', () => {
+    isPossible = false;
+    player.tap(hit({ tile: { x: 5, y: 5 } }));
 
-    expect(tileAt(state.position).x).toBe(0);
-    expect(state.direction).toBe('nw');
+    expect(shown.marked).toBeNull();
+  });
+
+  it.each([[4.5, 1], [5.5, 0]])('the sofa at y = %d picks the nearest seat', (y, index) => {
+    player.tap(hit({ item: 'sofa', point: project(0.5, y, 18) }));
+
+    expect(actions).toEqual([{ type: 'sit', seat: { item: 'sofa', index } }]);
+  });
+
+  it('a lamp touches the table it stands on', () => {
+    player.tap(hit({ item: 'lamp' }));
+    player.tap(hit({ item: 'window-left' }));
+
+    expect(actions).toEqual([{ type: 'touch', item: 'table' }, { type: 'touch', item: 'window-left' }]);
+  });
+
+  it('a moth waves, and tells who it is if it is someone else', () => {
+    player.tap(hit({ moth: YOU }));
+    expect(met).toBeNull();
+    player.tap(hit({ moth: 'b2', tile: { x: 5, y: 5 } }));
+    expect(met).toBe('b2');
+    expect(actions).toEqual([{ type: 'wave' }, { type: 'wave' }]);
+    player.tap(hit({ tile: { x: 5, y: 5 } }));
+    expect(met).toBeNull();
+  });
+});
+
+describe('pointing', () => {
+  it('marks free tiles, and names moths', () => {
+    player.hover(hit({ tile: { x: 5, y: 5 } }));
+    expect(shown.marked).toEqual({ x: 5, y: 5 });
+    player.hover(hit({ tile: { x: 0, y: 4 } }));
+    expect(shown.marked).toBeNull();
+    player.hover(hit({ moth: 'b2', tile: { x: 5, y: 5 } }));
+    expect(shown.marked).toBeNull();
+    expect(met).toBe('b2');
+    player.hover(null);
+    expect(met).toBeNull();
   });
 });

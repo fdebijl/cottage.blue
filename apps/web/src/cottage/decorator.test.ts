@@ -22,6 +22,7 @@ let shown: Room;
 let selection: { id: string; isBlocked: boolean } | null;
 let commands: Command[];
 let refusals: string[];
+let isConnected: boolean;
 let decorator: Decorator;
 
 beforeEach(() => {
@@ -30,6 +31,7 @@ beforeEach(() => {
   selection = null;
   commands = [];
   refusals = [];
+  isConnected = true;
 
   const stage: Partial<Stage> = {
     centre: { x: 4, y: 4 },
@@ -50,6 +52,10 @@ beforeEach(() => {
     rules,
     room: () => room,
     run: (command) => {
+      if (!isConnected) {
+        return false;
+      }
+
       const result = applyCommand(room, command, rules);
 
       if (isRefused(result)) {
@@ -117,6 +123,15 @@ describe('dragging furniture', () => {
 
     expect(shown).toBe(room);
     expect(refusals).toEqual([]);
+  });
+
+  it('puts it back if the connection is lost in the meantime', () => {
+    drag('sofa', [1, 5], [5, 5], false);
+    isConnected = false;
+    decorator.endDrag(true);
+
+    expect(shown).toBe(room);
+    expect(spotIn(room, 'sofa')).toEqual({ x: 0, y: 4, rotation: 3 });
   });
 
   it('keeps it in the room, however far the pointer goes', () => {

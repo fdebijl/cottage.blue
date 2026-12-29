@@ -167,8 +167,11 @@ export class Decorator {
       return;
     }
 
+    if (!this.#workshop.run({ type: 'move', id: item.id, to: spot })) {
+      this.#cancelDrag();
+    }
+
     this.#drag = null;
-    this.#workshop.run({ type: 'move', id: item.id, to: spot });
   }
 
   /** Puts a new item in the nearest free place to the middle of the view, and selects it */

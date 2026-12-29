@@ -2,7 +2,6 @@ export * from './avatar.ts';
 export * from './catalogue.ts';
 export * from './command.ts';
 export * from './grid.ts';
-export * from './history.ts';
 export * from './inventory.ts';
 export * from './live-room.ts';
 export * from './moth.ts';

@@ -8,17 +8,11 @@ import {
   type MothAnimation,
   type ScreenPoint
 } from '@cottage/art';
-import type { Position } from '@cottage/core';
+import type { Position, SeatReference } from '@cottage/core';
 import { Container, Sprite, Texture } from 'pixi.js';
 
 import { placeSprite, type PlacedSprite } from './placed-sprite.ts';
 import { createSource, toBytes, type SheetTexture } from './textures.ts';
-
-export interface SeatReference {
-  item: string;
-  /** Index in the seats of that item */
-  index: number;
-}
 
 /** What a moth is doing, as decided by the room it is in */
 export interface MothState {

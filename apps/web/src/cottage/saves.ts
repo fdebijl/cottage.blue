@@ -7,18 +7,40 @@ const SET_ASIDE = `${KEY}/set-aside`;
 /** Raise this when an older version of the game could not read the save any more */
 const VERSION = 1;
 
+/** A cottage on the server, and the key that makes this browser its owner */
+export interface Home {
+  id: string;
+  key: string;
+}
+
 /** What was saved, which may be damaged or made by another version. Check it before use. */
 export interface Save {
-  room: unknown;
-  avatar: unknown;
+  room?: unknown;
+  avatar?: unknown;
+  name?: unknown;
+  home?: unknown;
 }
+
+export interface Changes {
+  room?: Room;
+  avatar?: Avatar;
+  name?: string;
+  /** Null if the player only has a cottage in this browser */
+  home?: Home | null;
+}
+
+export const isHome = (value: unknown): value is Home => {
+  const { id, key } = (value ?? {}) as Partial<Home>;
+
+  return typeof id === 'string' && typeof key === 'string';
+};
 
 /** Returns null if there is no save, or none that this version can read */
 export const load = (): Save | null => {
   try {
     const save = JSON.parse(localStorage.getItem(KEY) ?? 'null') as (Save & { version: number }) | null;
 
-    return save?.version === VERSION ? { room: save.room, avatar: save.avatar } : null;
+    return save?.version === VERSION ? save : null;
   } catch (error) {
     console.error(error);
 
@@ -26,10 +48,13 @@ export const load = (): Save | null => {
   }
 };
 
-/** Returns whether it worked. Browsers refuse if their storage is full, or if the player blocked it. */
-export const store = (room: Room, avatar: Avatar): boolean => {
+/**
+ * Keeps whatever does not change, which another tab may have saved. Returns whether it worked. Browsers refuse if their
+ * storage is full, or if the player blocked it.
+ */
+export const store = (changes: Changes): boolean => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, room, avatar }));
+    localStorage.setItem(KEY, JSON.stringify({ ...load(), ...changes, version: VERSION }));
 
     return true;
   } catch (error) {
