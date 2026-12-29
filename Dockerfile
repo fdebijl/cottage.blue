@@ -20,7 +20,8 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --start-interval=1s C
 
 FROM manifests AS node-service
 ENV NODE_ENV=production
-RUN npm ci --omit=dev --no-audit --no-fund -w @cottage/server -w @cottage/ingest
+# Some libraries can also work with our build tools and the test database. Leaving out optional packages keeps those out.
+RUN npm ci --omit=dev --omit=optional --no-audit --no-fund -w @cottage/server -w @cottage/ingest
 COPY packages packages
 
 FROM node-service AS server
