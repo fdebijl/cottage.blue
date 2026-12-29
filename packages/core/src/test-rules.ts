@@ -8,9 +8,9 @@ const variants = { plain: {}, fancy: {} };
 /** A small catalogue for tests, so that they do not depend on the real furniture */
 export const CATALOGUE: Catalogue = {
   furniture: {
-    sofa: { footprint: { width: 2, depth: 1 }, surface: null, isSmall: false, variants },
-    table: { footprint: { width: 2, depth: 1 }, surface: 20, isSmall: false, variants },
-    lamp: { footprint: { width: 1, depth: 1 }, surface: null, isSmall: true, variants }
+    sofa: { footprint: { width: 2, depth: 1 }, surface: null, isSmall: false, seats: [{ x: 0.5, y: 0.5, z: 18 }, { x: 1.5, y: 0.5, z: 18 }], variants },
+    table: { footprint: { width: 2, depth: 1 }, surface: 20, isSmall: false, seats: [], variants },
+    lamp: { footprint: { width: 1, depth: 1 }, surface: null, isSmall: true, seats: [], variants }
   },
   fixtures: {
     window: { kind: 'window', width: 2, variants },

@@ -5,12 +5,21 @@ export interface Coloured {
   variants: Readonly<Record<string, unknown>>;
 }
 
+/** A place for one moth to sit. The position is in tiles, on furniture that is not rotated. */
+export interface SeatType {
+  x: number;
+  y: number;
+  /** Height in native pixels */
+  z: number;
+}
+
 /** Stands on the floor, or on other furniture if it is small */
 export interface FurnitureType extends Coloured {
   footprint: Footprint;
   /** Height of a top that can hold small furniture, or null if nothing can stand on it */
   surface: number | null;
   isSmall: boolean;
+  seats: readonly SeatType[];
 }
 
 export type FixtureKind = 'window' | 'door' | 'hanging';
