@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS manifests
+FROM node:25-alpine AS manifests
 WORKDIR /app
 COPY --parents package.json package-lock.json apps/*/package.json packages/*/package.json ./
 
