@@ -4,6 +4,7 @@ export * from './command.ts';
 export * from './grid.ts';
 export * from './history.ts';
 export * from './inventory.ts';
+export * from './live-room.ts';
 export * from './moth.ts';
 export * from './path.ts';
 export * from './placement.ts';
