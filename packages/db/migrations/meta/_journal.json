@@ -8,6 +8,20 @@
       "when": 1798406541511,
       "tag": "0000_jetstream-cursors",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798574406928,
+      "tag": "0001_cottages",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798577429773,
+      "tag": "0002_chat-log-and-visitor-limit",
+      "breakpoints": true
     }
   ]
 }
